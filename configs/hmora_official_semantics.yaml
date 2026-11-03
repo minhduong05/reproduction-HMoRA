@@ -1,0 +1,63 @@
+model:
+  name: Qwen/Qwen2-1.5B
+  revision: 8a16abf2848eda07cc5253dec660bf1ce007ad7a
+precision: bf16
+seed: 42
+output: runs/hmora_official_semantics/seed42
+adapter:
+  rank: 8
+  experts: 8
+  dropout: 0.1
+  routing: topk
+  top_k: 2
+  use_task: true
+  task_only: false
+  epsilon: 4.0
+  mu: -2.0
+  beta_low: 0.2
+  beta_high: 0.8
+  semantics: official
+  layer_denominator: last_index
+  aux: cgjs
+  task_aux: inherit
+  gamma_b: 1.0
+  gamma_c: 0.4
+  aux_weight: 0.003
+  hydra: false
+  share_qkv: false
+  share_up_gate: false
+  single_modules: []
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+  scaling: rslora
+  lora_alpha: 8.0
+  task_heads: 16
+  task_layers: 1
+  eta_b: 1.0
+data:
+  train: data/flan/train.jsonl
+  benchmarks: data/benchmarks
+  max_source_length: 1024
+  max_target_length: 512
+  train_prompt: qwen_user
+  eval_prompt: official_eval_human
+training:
+  lr: 2.0e-05
+  warmup_steps: 500
+  scheduler: constant_with_warmup
+  weight_decay: 0.01
+  batch_size: 4
+  accumulation_steps: 3
+  max_steps: 10000
+  eval_every: 200
+  patience: 10
+  label_smoothing: 0.1
+  max_grad_norm: 1.0
+  eval_batch_size: 4
+  log_every: 10

@@ -1,0 +1,9 @@
+{
+  "mmlu": "main",
+  "mmlu_pro": "main",
+  "arc_c": "main",
+  "arc_e": "main",
+  "openbookqa": "main",
+  "swag": "main",
+  "commonsenseqa": "main"
+}

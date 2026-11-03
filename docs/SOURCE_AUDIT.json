@@ -1,0 +1,45 @@
+{
+  "paper_title": "HMoRA: Making LLMs More Effective with Hierarchical Mixture of LoRA Experts",
+  "paper_uploaded_filename": "01-3690_HMoRA_Making_LLMs_More_Ef.pdf",
+  "paper_sha256": "33390db5c1d7e9bd0b1d499bad6985b2628446aea58449ec49dfbecef9918923",
+  "official_repository": "https://github.com/LiaoMengqi/HMoRA",
+  "official_commit": "71b45b63f58a7ca30d1ec834174eeca16587a694",
+  "audited_files": [
+    "hmora/model.py",
+    "hmora/config.py",
+    "example_train.py",
+    "train.py",
+    "utils/data_process.py",
+    "utils/evaluator.py",
+    "run_train.sh"
+  ],
+  "implementation": "independent rewrite; no author code or weights bundled",
+  "dataset_source": "https://huggingface.co/datasets/sordonia/flan-10k-flat",
+  "observed_flan_revision": "b705fa3a8752f0e887746a2583e827ee01fb06d4",
+  "known_differences": "REPRODUCTION_NOTES.md",
+  "validation_environment": {
+    "python": "3.12.14",
+    "torch": "2.5.1+cpu",
+    "transformers": "4.44.2",
+    "datasets": "2.21.0"
+  },
+  "full_paper_experiments_run": false,
+  "verified_benchmark_preparation": true,
+  "verified_mmlu_probe": {
+    "subjects": 57,
+    "per_subject": 100,
+    "samples": 5700
+  },
+  "tests_passed": 22,
+  "observed_flan_task_source_values": [
+    "P3",
+    "Flan2021",
+    "NIv2",
+    "CoT"
+  ],
+  "verified_qwen_tokenizer": {
+    "question_mark_id": 30,
+    "A_to_J_single_token": true,
+    "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+  }
+}

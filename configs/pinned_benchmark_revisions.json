@@ -1,0 +1,9 @@
+{
+  "mmlu": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "mmlu_pro": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+  "arc_c": "210d026faf9955653af8916fad021475a3f00453",
+  "arc_e": "210d026faf9955653af8916fad021475a3f00453",
+  "openbookqa": "388097ea7776314e93a529163e0fea805b8a6454",
+  "swag": "dc48148372b3853a9c7bae7bb06c161b46d8364a",
+  "commonsenseqa": "94630fe30dad47192a8546eb75f094926d47e155"
+}
