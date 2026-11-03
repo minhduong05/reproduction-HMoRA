@@ -4,6 +4,10 @@
 
 Project triển khai độc lập các thành phần model, data pipeline, trainer, evaluator, checkpoint/resume và routing analysis. Không có kết quả huấn luyện 1.5B đã được tạo. Các config là điểm xuất phát thực nghiệm, không phải bằng chứng đạt accuracy paper.
 
+## Profile official bổ sung
+
+Đã đối chiếu trực tiếp source tại commit `71b45b63f58a7ca30d1ec834174eeca16587a694` và thêm cấu hình README/run_train.sh. Xem [OFFICIAL_ALIGNMENT.md](OFFICIAL_ALIGNMENT.md) để chạy và xem phạm vi parity. Bảng bên dưới mô tả **protocol paper cũ**, trừ các dòng có nhắc rõ official; không dùng bảng này làm đặc tả cho hai lệnh public mới.
+
 ## Các khác biệt có chủ đích và thông tin chưa công bố
 
 | Vấn đề | Paper / public code | Chính sách project |
@@ -14,14 +18,14 @@ Project triển khai độc lập các thành phần model, data pipeline, train
 | Top-k | Eq. 15 giữ top-k **probability** rồi softmax lần nữa | Giữ double-softmax; không thay bằng softmax logits top-k hoặc renormalize |
 | Hybrid sparse gate | Eq. 7 có thể khiến cách đọc thứ tự top-k không rõ; code trộn trước rồi sparsify | Theo thứ tự public code cho cả hai chế độ |
 | Chỉ số layer | Paper dùng l/L; code lấy max layer index làm mẫu số | Default `last_index` (0…27 chia 27); hỗ trợ `layer_count` |
-| Task encoder positions | Paper không chỉ rõ positional encoding; code dùng sinusoidal lấy cuối bảng 5000 | Project dùng sinusoidal bắt đầu từ 0, right padding, task embedding nối sau |
-| Tokenizer/length | Paper: source 1024, target 512; example code truncate tổng 1024 | Project tách budget source 1024/target 512; cần chạy ablation nếu đối chiếu code |
+| Task encoder positions | Paper không chỉ rõ positional encoding; code dùng sinusoidal lấy cuối bảng 5000 | Paper dùng sinusoidal bắt đầu từ 0/right padding; official lấy đuôi bảng 5000/left padding, task embedding nối sau |
+| Tokenizer/length | Paper: source 1024, target 512; example code truncate tổng 1024 | Paper tách budget source 1024/target 512; official tokenize pair chung budget 1024 |
 | Task auxiliary batch | Public code gom source của nhiều microbatch | Tính task auxiliary trên effective batch; token auxiliary theo microbatch |
-| Gradient accumulation | Public example backward trước khi chia loss để log | Project chia loss trước backward, giữ gradient accumulation đúng; không mô phỏng lỗi này |
+| Gradient accumulation | Public example backward trước khi chia loss để log | Paper chia loss trước backward; official giữ backward không chia như source public |
 | Evaluation formatter | Public code dùng role human; train dùng user | Hai formatter được giữ explicit trong config; không âm thầm sửa |
 | Padding evaluation | Public evaluator lấy vị trí cuối tensor | Project lấy vị trí cuối không-padding; tokenizer right padding |
-| Expert execution | Public code dùng dense matrix projections cho tất cả experts | Project dispatch thực sự theo expert được chọn; toán học tương đương, tốc độ không so trực tiếp với Figure 2(c) |
-| Optimizer details | LR/warmup/AdamW được nêu; nhiều giá trị phụ không nêu đủ | Weight decay .01, gradient clip 1, scheduler constant_with_warmup là lựa chọn tái dựng |
+| Expert execution | Public code dùng dense matrix projections cho tất cả experts | Paper dispatch thưa; official dùng dense projections và gate rank channels như source public |
+| Optimizer details | LR/warmup/AdamW được nêu; nhiều giá trị phụ không nêu đủ | Paper: WD .01, clip 1; official: WD mọi tham số trainable, không clip, scheduler constant_with_warmup |
 | 5 seeds | Paper yêu cầu lặp 5 lần; không thấy công bố danh sách | Default 42–46, fixed subset seed 42 |
 | FLAN 10M indices | Tỷ lệ 4 mixture có, chỉ số 10M mẫu không có | Lấy mẫu có hoàn lại trong mixture; ghi SHA, revision, quotas |
 | Benchmark indices | Table 7 cho số lượng, không cho chỉ số mẫu gốc | Seeded disjoint splits và manifest; không khẳng định trùng tác giả |

@@ -4,7 +4,13 @@ Bộ mã PyTorch để triển khai lại **HMoRA: Making LLMs More Effective wi
 
 **Trạng thái:** đã kiểm thử CPU trên Qwen2 nhỏ, khởi tạo ngẫu nhiên; chưa chạy huấn luyện Qwen2-1.5B trên FLAN hoặc tái tạo các con số trong paper. Không có trọng số đã huấn luyện hay kết quả benchmark giả trong project.
 
-Đã chạy thành công bước chuẩn bị dữ liệu thật cho cả 7 benchmark và MMLU probe 57 x 100 mẫu. Các manifest đã kiểm tra nằm trong `manifests/`; nội dung dataset không được đóng gói. Có 22 bài kiểm thử tự động đã qua; báo cáo tại `docs/test-results.xml`.
+Đã chạy thành công bước chuẩn bị dữ liệu thật cho cả 7 benchmark và MMLU probe 57 x 100 mẫu. Các manifest đã kiểm tra nằm trong `manifests/`; nội dung dataset không được đóng gói. Bộ kiểm thử hiện tại đạt 35 tests khi có checkout upstream để đối chiếu; báo cáo tại `docs/test-results.xml`.
+
+## Cấu hình theo repository tác giả
+
+Để chạy theo **lệnh được tác giả cung cấp**, dùng `configs/official_readme.yaml` (README, batch 1×12, fp32) hoặc `configs/official_run_train.yaml` (run_train.sh, batch 8×2, bf16). Cả hai dùng LR 5e-5, epsilon=2, shift=0, Hydra/shared routers, gamma=(0.98, 0.5), lambda=0.005 và eta_B=1.2. `hmora_official_semantics.yaml` là tên tương thích cho cấu hình README.
+
+Code đã bổ sung left padding, vị trí task encoder theo bảng 5000, dense experts, cặp source/target tổng 1024 tokens, optimizer và cách cộng gradient của upstream. Xem **[hướng dẫn chạy và đối chiếu official](docs/OFFICIAL_ALIGNMENT.md)**. Các mục paper dưới đây tiếp tục mô tả `hmora_base.yaml` và các thí nghiệm paper cũ.
 
 ## 1. Phạm vi và cấu trúc
 
@@ -73,9 +79,9 @@ Task auxiliary được tính lại trên cả effective batch 12, vì mỗi sou
 | Cấu hình | Alpha hybrid | Ngưỡng certainty | Hệ số adapter |
 |---|---|---|---|
 | `hmora_base.yaml` | Cố định theo Eq. 8 | Chặn **sau khi lấy trung bình**, Eq. 11 | 1, đúng Eq. 3 |
-| `hmora_official_semantics.yaml` | Logit alpha được học | Chặn **từng mẫu rồi lấy trung bình**, như public code | `lora_alpha/sqrt(rank)` |
+| `official_readme.yaml` / `hmora_official_semantics.yaml` | Logit alpha được học | Chặn **từng mẫu rồi lấy trung bình**, như public code | `lora_alpha/sqrt(rank)` |
 
-Đây là hai giả thuyết triển khai để đối chiếu. Chế độ `official` chỉ mô phỏng các lựa chọn lõi nêu trên, **không phải bản sao bit-for-bit của repository tác giả**. Đọc [docs/REPRODUCTION_NOTES.md](docs/REPRODUCTION_NOTES.md) trước khi so số.
+Hai protocol này có cấu hình và luồng train khác nhau. Chế độ official đã được đối chiếu logits/loss/gradient với source tác giả trên tiny model CPU, nhưng chưa cam kết trùng bit-for-bit cả quá trình train. Đọc [docs/OFFICIAL_ALIGNMENT.md](docs/OFFICIAL_ALIGNMENT.md) và [docs/REPRODUCTION_NOTES.md](docs/REPRODUCTION_NOTES.md) trước khi so số.
 
 ## 3. Cài đặt và kiểm tra nhanh
 

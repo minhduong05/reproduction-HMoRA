@@ -13,15 +13,19 @@ class TaskEncoder(nn.Module):
         if d % cfg.task_heads:
             raise ValueError("hidden_size must be divisible by task_heads")
         self.task_embedding = nn.Parameter(embedding.weight[question_id].detach().clone().float())
+        self.official = cfg.semantics == "official"
         layer = nn.TransformerEncoderLayer(d, cfg.task_heads, d * 2, cfg.dropout,
-                                           batch_first=True, activation="relu")
+                                           batch_first=not self.official, activation="relu")
         self.encoder = nn.TransformerEncoder(layer, cfg.task_layers, enable_nested_tensor=False)
 
     def forward(self, embeddings, mask):
         x = embeddings.to(self.task_embedding.dtype)
         length, d = x.shape[1:]
         # Position range is independent of batch padding length for right-padded prompts.
-        pos = torch.arange(length, device=x.device).float()[:, None]
+        if self.official and length > 5000:
+            raise ValueError("Official task positional encoding supports at most 5000 source tokens")
+        start = 5000 - length if self.official else 0
+        pos = torch.arange(start, start + length, device=x.device).float()[:, None]
         freq = torch.exp(torch.arange(0, d, 2, device=x.device).float() * (-math.log(10000.0) / d))
         pe = torch.zeros(length, d, device=x.device)
         pe[:, 0::2] = (pos * freq).sin()
@@ -30,6 +34,8 @@ class TaskEncoder(nn.Module):
         task = self.task_embedding[None, None].expand(x.shape[0], 1, -1)
         x = torch.cat([x, task], dim=1)
         valid = torch.cat([mask.bool(), torch.ones(mask.shape[0], 1, device=mask.device, dtype=torch.bool)], dim=1)
+        if self.official:
+            return self.encoder(x.transpose(0, 1), src_key_padding_mask=~valid)[-1]
         return self.encoder(x, src_key_padding_mask=~valid)[:, -1]
 
 

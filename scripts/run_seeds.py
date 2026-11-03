@@ -13,6 +13,9 @@ args = parser.parse_args()
 for seed in args.seeds:
     subprocess.run([sys.executable, "-m", "hmora.cli", "train", "--config", args.config,
                     "--seed", str(seed), "--output", str(Path(args.output_root) / f"seed{seed}")], check=True)
-subprocess.run([sys.executable, "-m", "hmora.cli", "summarize", "--results",
-               *[str(Path(args.output_root) / f"seed{s}" / "result.json") for s in args.seeds],
-               "--output", str(Path(args.output_root) / "summary.json")], check=True)
+if load_config(args.config)["training"].get("checkpoint_selection", "validation") == "validation":
+    subprocess.run([sys.executable, "-m", "hmora.cli", "summarize", "--results",
+                   *[str(Path(args.output_root) / f"seed{s}" / "result.json") for s in args.seeds],
+                   "--output", str(Path(args.output_root) / "summary.json")], check=True)
+else:
+    print("Training complete. Official runs save last checkpoints; evaluate them separately before aggregating benchmark metrics.")

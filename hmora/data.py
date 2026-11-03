@@ -42,9 +42,36 @@ def wrap_prompt(source, style="qwen_user"):
 
 
 def encode_source(tokenizer, sources, max_length=1024):
-    # This tokenizer is kept right-padded in both training and evaluation.
-    return tokenizer(list(sources), padding=True, truncation=True, max_length=max_length,
+    return tokenizer(list(sources), padding=True, truncation=max_length is not None, max_length=max_length,
                      add_special_tokens=False, return_tensors="pt")
+
+
+class OfficialSFTCollator:
+    """Public example_train.py: tokenize source/target pairs with one total budget."""
+    def __init__(self, tokenizer, max_length=1024, task_max_length=1024):
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+        self.task_max_length = task_max_length
+
+    def __call__(self, rows):
+        sources = [r["source"] for r in rows]
+        task = encode_source(self.tokenizer, sources, self.task_max_length)
+        tokens = self.tokenizer([wrap_prompt(s, "qwen_user") for s in sources],
+                                [str(r["target"]) + "<|endoftext|>" for r in rows],
+                                padding=True, truncation=True, return_token_type_ids=True,
+                                return_tensors="pt", max_length=self.max_length, add_special_tokens=False)
+        labels = tokens.input_ids.clone()
+        labels[tokens.token_type_ids == 0] = -100
+        return {"input_ids": tokens.input_ids, "attention_mask": tokens.attention_mask,
+                "labels": labels, "task_input_ids": task.input_ids,
+                "task_attention_mask": task.attention_mask, "sources": sources}
+
+
+def training_dataset(path):
+    if Path(path).suffix.lower() == ".parquet":
+        from datasets import load_dataset
+        return load_dataset("parquet", split="train", data_files=str(path))
+    return JsonlDataset(path)
 
 
 class SFTCollator:

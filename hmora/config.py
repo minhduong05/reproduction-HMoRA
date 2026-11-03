@@ -26,6 +26,8 @@ class AdapterConfig:
     task_aux: str = "inherit"
     gamma_b: float = 1.0
     gamma_c: float = 0.4
+    task_gamma_b: float | None = None
+    task_gamma_c: float | None = None
     aux_weight: float = 0.003
     hydra: bool = False
     share_qkv: bool = False
@@ -52,6 +54,8 @@ class AdapterConfig:
             raise ValueError("semantics must be paper or official")
         if not 0 <= self.gamma_c <= 1 or not 0 <= self.gamma_b <= 1:
             raise ValueError("gamma values must be in [0,1]")
+        if any(v is not None and not 0 <= v <= 1 for v in (self.task_gamma_b, self.task_gamma_c)):
+            raise ValueError("task gamma values must be in [0,1]")
         if not 0 <= self.beta_low <= self.beta_high <= 1:
             raise ValueError("Invalid beta bounds")
         if not 0 <= self.dropout < 1 or self.eta_b <= 0:

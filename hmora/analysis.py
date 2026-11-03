@@ -11,6 +11,8 @@ from .benchmarks import SPECS
 
 def summarize_runs(paths, output):
     runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
+    if any(r.get("test") is None for r in runs):
+        raise ValueError("These runs have no test metrics. Evaluate official last checkpoints before summarizing accuracies.")
     seeds = [r["seed"] for r in runs]
     if len(seeds) != len(set(seeds)):
         raise ValueError("Repeated seeds: refuse to treat same seed as independent runs")

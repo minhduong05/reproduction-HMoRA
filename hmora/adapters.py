@@ -34,10 +34,21 @@ class AdapterLinear(nn.Module):
         return self.base.bias
 
     def forward(self, x):
+        gate = self.router(x) if not self.single and self.cfg.semantics == "official" else None
         residual = self.base(x)
         z = self.dropout(x).to(self.lora_a.dtype)
         if self.single:
             delta = F.linear(F.linear(z, self.lora_a[0]), self.lora_b[0])
+        elif self.cfg.semantics == "official":
+            # Authors project all experts densely, gate rank channels, then apply B.
+            gate = gate.to(z.dtype)
+            a = self.lora_a.reshape(-1, self.in_features)
+            hidden = F.linear(z, a)
+            shape = (*z.shape[:-1], self.e, self.cfg.rank)
+            hidden = hidden.unsqueeze(-2).expand(shape) if self.shared_a else hidden.reshape(shape)
+            hidden = (hidden * gate.unsqueeze(-1)).reshape(*z.shape[:-1], -1)
+            b = self.lora_b.permute(1, 0, 2).reshape(self.out_features, -1)
+            delta = F.linear(hidden, b)
         else:
             gate = self.router(x).reshape(-1, self.e).to(z.dtype)
             flat = z.reshape(-1, self.in_features)

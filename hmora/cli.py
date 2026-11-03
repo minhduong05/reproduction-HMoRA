@@ -7,6 +7,10 @@ from .config import load_config, write_json, AdapterConfig
 def main():
     parser = argparse.ArgumentParser(description="HMoRA independent reproduction workbench")
     sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("prepare-official-multitask")
+    p.add_argument("--sources", required=True, help="JSON mapping five task names to local train parquet files")
+    p.add_argument("--output", default="data/official/multitask_train.jsonl")
+    p.add_argument("--seed", type=int, default=42)
     p = sub.add_parser("prepare-flan")
     p.add_argument("--output", default="data/flan")
     p.add_argument("--revision", required=True)
@@ -55,7 +59,10 @@ def main():
     p.add_argument("--output", required=True)
     p.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if args.command == "prepare-flan":
+    if args.command == "prepare-official-multitask":
+        from .official_data import prepare_official_multitask
+        prepare_official_multitask(json.loads(Path(args.sources).read_text(encoding="utf-8")), args.output, args.seed)
+    elif args.command == "prepare-flan":
         from .data import prepare_flan
         prepare_flan(args.output, args.revision, args.seed, args.rows, args.train_split_only)
     elif args.command == "prepare-benchmarks":

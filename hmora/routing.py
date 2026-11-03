@@ -42,7 +42,8 @@ class HybridRouter(nn.Module):
 
     def set_task(self, h):
         if self.task is not None:
-            self.task_p = self.task(self.dropout(h)).float().softmax(-1)
+            logits = self.task(self.dropout(h))
+            self.task_p = (logits if self.cfg.semantics == "official" else logits.float()).softmax(-1)
 
     def forward(self, x):
         # One cache per forward: shared QKV/up-gate receive exactly the same gates,
@@ -50,7 +51,8 @@ class HybridRouter(nn.Module):
         if self.gate is not None:
             return self.gate
         if self.token is not None:
-            self.token_p = self.token(self.dropout(x)).float().softmax(-1)
+            logits = self.token(self.dropout(x))
+            self.token_p = (logits if self.cfg.semantics == "official" else logits.float()).softmax(-1)
         if self.mode == "token":
             p = self.token_p
         else:
@@ -78,7 +80,9 @@ class HybridRouter(nn.Module):
         if kind == "inherit":
             # The official package applies balance loss only to token routers.
             kind = "none" if self.cfg.aux == "balance" else self.cfg.aux
-        cfg = replace(self.cfg, aux=kind)
+        cfg = replace(self.cfg, aux=kind,
+                      gamma_b=self.cfg.gamma_b if self.cfg.task_gamma_b is None else self.cfg.task_gamma_b,
+                      gamma_c=self.cfg.gamma_c if self.cfg.task_gamma_c is None else self.cfg.task_gamma_c)
         gate = topk_gate(self.task_p, cfg.top_k) if cfg.routing == "topk" else self.task_p
         return auxiliary(self.task_p, cfg, gate=gate)
 

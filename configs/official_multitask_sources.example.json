@@ -1,0 +1,7 @@
+{
+  "arc-e": "data/raw/arc_easy/train.parquet",
+  "arc-c": "data/raw/arc_challenge/train.parquet",
+  "boolq": "data/raw/boolq/train.parquet",
+  "obqa": "data/raw/openbookqa/train.parquet",
+  "piqa": "data/raw/piqa/train.parquet"
+}

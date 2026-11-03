@@ -19,6 +19,28 @@ def valid_rows(p, mask=None):
 
 
 def cgjs_loss(p, mask=None, gamma_b=1.0, gamma_c=0.4, semantics="paper"):
+    if semantics == "official":
+        # Preserve source dtype and log(p + 1e-9), including bf16 reductions.
+        p = p.reshape(-1, p.shape[-1])
+        if mask is not None:
+            weights = mask.reshape(-1).to(p.dtype)
+            count = weights.sum()
+            if count == 0:
+                raise ValueError("Cannot compute routing statistics on an empty mask")
+            p = p * weights[:, None]
+            m = p.sum(0) / count
+        elif len(p):
+            m = p.mean(0)
+        else:
+            raise ValueError("Cannot compute routing statistics on an empty mask")
+        scale = p.new_tensor(p.shape[-1]).log()
+        ceiling, floor = gamma_b * scale, gamma_c * scale
+        balance = -(m * (m + 1e-9).log()).sum()
+        balance = balance.clamp(max=ceiling)
+        certainty = -(p * (p + 1e-9).log()).sum(-1)
+        certainty = certainty.clamp(min=floor)
+        certainty = (certainty * weights).sum() / count if mask is not None else certainty.mean()
+        return F.relu((ceiling - floor) - (balance - certainty)) / scale
     p = valid_rows(p, mask)
     scale = math.log(p.shape[-1])
     balance = entropy(p.mean(0)).clamp(max=gamma_b * scale)

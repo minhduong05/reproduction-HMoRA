@@ -30,7 +30,7 @@
     "per_subject": 100,
     "samples": 5700
   },
-  "tests_passed": 22,
+  "tests_passed": 35,
   "observed_flan_task_source_values": [
     "P3",
     "Flan2021",
@@ -41,5 +41,31 @@
     "question_mark_id": 30,
     "A_to_J_single_token": true,
     "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+  },
+  "official_alignment": {
+    "date": "2026-11-03",
+    "commit": "71b45b63f58a7ca30d1ec834174eeca16587a694",
+    "configurations": [
+      "configs/official_readme.yaml",
+      "configs/official_run_train.yaml"
+    ],
+    "source_sha256": {
+      "README.md": "208415523a89b6739eb79d09e51241aa77b46014c1d879b035b5755dba3916cb",
+      "run_train.sh": "ed0782eafc603145dac5fae346d575db3e97fcad497920bf128a3eae7a76d437",
+      "example_train.py": "a1a4d52e8bb200e141d3d3aab796fe52640cda987b67081f9b905f5c02986301",
+      "train.py": "394f4b8e82f6e01adf60dd79b43f2737a75482126cb25ba5e10e13b4ddc52d7f",
+      "hmora/config.py": "0be7070d123ef4cd8ae6d15a9248628f0b321fad5cb80d209b6aba6a2c3c9b94",
+      "hmora/model.py": "4a64062d5c28820b52471101552355a6888af7af2541c291fbae655abf163273",
+      "utils/setup.py": "e74135ad098c61a5505de4ba59b85955cbda446997a84ee933d3b71e7f547ca6",
+      "utils/data_process.py": "fdafaacf4a58969e9921ab0eb6c3609733c0c417831cf4dbff5a2ca45c71a84b",
+      "utils/evaluator.py": "fbb42b70d631ec3e687e3a54682963421fef8950dd34724fab21f9703fb8af21",
+      "utils/multitask_datasets.py": "3eaea738b0cec4f743c06cb4657b46339ca13a46c097d0c36bc8b98831200302"
+    },
+    "example_data_rows": 7192,
+    "example_data_sha256": "73707818b45c570dc8aade565c41a5fd4152d50ed924ef103206e13ca1ccf50d",
+    "model_numerical_parity": "tiny Qwen2 CPU/fp32: logits, trainable counts, auxiliary losses, selected gradients; Hydra and independent experts",
+    "cgjs_numerical_parity": "exact loss and gradients on CPU/fp32 and CPU/bf16",
+    "full_training_reproduced": false,
+    "documentation": "OFFICIAL_ALIGNMENT.md"
   }
 }
