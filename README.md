@@ -26,17 +26,18 @@ Tái dựng HMoRA (ICLR 2025) trên Qwen2-1.5B, so sánh bản gốc và lightwe
 
 Test tại checkpoint tốt nhất theo trung bình 7 validation benchmark. Đơn vị: %.
 
-| Benchmark | HMoRA | Lightweight |
-|---|---:|---:|
-| MMLU | 54,439 | 54,921 |
-| MMLU-Pro | 23,065 | 22,528 |
-| ARC-Challenge | 67,321 | 67,065 |
-| ARC-Easy | 83,628 | 84,470 |
-| OpenBookQA | 63,000 | 64,800 |
-| SWAG | 56,800 | 58,050 |
-| CommonsenseQA | 66,000 | 68,556 |
-| **Trung bình** | **59,179** | **60,056** |
-| Paper — trung bình tham khảo | 64,16 | 63,88 |
+| Benchmark | HMoRA — paper | HMoRA — thực nghiệm | Lightweight — paper | Lightweight — thực nghiệm |
+|---|---:|---:|---:|---:|
+| MMLU | 54,63 | 54,439 | 54,02 | 54,921 |
+| MMLU-Pro | 26,59 | 23,065 | 25,61 | 22,528 |
+| ARC-Challenge | 71,47 | 67,321 | 70,73 | 67,065 |
+| ARC-Easy | 85,87 | 83,628 | 85,63 | 84,470 |
+| OpenBookQA | 83,23 | 63,000 | 82,20 | 64,800 |
+| SWAG | 55,28 | 56,800 | 56,40 | 58,050 |
+| CommonsenseQA | 72,08 | 66,000 | 72,59 | 68,556 |
+| **Trung bình** | **64,16** | **59,179** | **63,88** | **60,056** |
+
+Nguồn so sánh: Table 2 trong [paper](3690_HMoRA_Making_LLMs_More_Ef.pdf). Mean test thực nghiệm thấp hơn paper **4,981** điểm phần trăm (HMoRA) và **3,824** điểm phần trăm (lightweight).
 
 MMLU/MMLU-Pro dùng macro accuracy; các benchmark còn lại dùng accuracy. Trung bình là mean không trọng số của 7 benchmark. Kết quả chỉ có **một seed**, còn paper báo trung bình 5 lần chạy; **chưa tái lập accuracy paper**.
 
