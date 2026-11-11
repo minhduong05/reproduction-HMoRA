@@ -2,6 +2,7 @@
 import math
 import torch
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 
 
 def entropy(p):
@@ -68,9 +69,34 @@ def auxiliary(p, cfg, mask=None, gate=None):
                      cfg.gamma_c if cfg.aux == "cgjs" else 0.0, cfg.semantics)
 
 
-def causal_lm_loss(logits, labels, smoothing=0.1):
-    shifted = labels[:, 1:].reshape(-1)
-    if not (shifted != -100).any():
+def causal_lm_loss(logits, labels, smoothing=0.1, chunk_size=128):
+    """Exact token-mean CE, with bounded FP32 softmax workspace.
+
+    Ignore prompt/padding BEFORE casting/gathering vocabulary rows. Recompute
+    only the pure CE operation during backward, never the backbone or routers.
+    Chunk sums are divided by the global valid-token count, not chunk means.
+    """
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be positive")
+    count = (labels[:, 1:] != -100).sum()
+    if not count:
         raise ValueError("Batch contains no target tokens after shifting")
-    return F.cross_entropy(logits[:, :-1].float().reshape(-1, logits.shape[-1]),
-                           shifted, ignore_index=-100, label_smoothing=smoothing)
+
+    def chunk_sum(row_logits, positions, targets):
+        return F.cross_entropy(row_logits.index_select(0, positions).float(),
+                               targets, reduction="sum", label_smoothing=smoothing)
+
+    total = logits.new_zeros((), dtype=torch.float32)
+    for row in range(labels.shape[0]):
+        shifted = labels[row, 1:]
+        positions = torch.nonzero(shifted != -100, as_tuple=True)[0]
+        for start in range(0, positions.numel(), chunk_size):
+            selected = positions[start:start + chunk_size]
+            targets = shifted.index_select(0, selected)
+            if torch.is_grad_enabled() and logits.requires_grad:
+                part = checkpoint(chunk_sum, logits[row], selected, targets,
+                                  use_reentrant=False, preserve_rng_state=False)
+            else:
+                part = chunk_sum(logits[row], selected, targets)
+            total = total + part
+    return total / count

@@ -45,7 +45,7 @@ Do các điểm trên, **chỉ từ paper và repository public hiện có chưa
 - So trọng số resume và uninterrupted bằng equality chính xác trên CPU.
 - Đã tải/chuẩn hóa thành công 7 benchmark public theo revisions đã pin, xác nhận số lượng mẫu ở Table 7 và các chỉ số split; manifest tại `manifests/benchmarks.seed42.json`.
 - Đã tạo thành công MMLU task probe 5700 mẫu từ 57 subjects, mỗi subject 100 mẫu; manifest tại `manifests/mmlu_probe.seed42.json`.
-- Chưa kiểm chứng accuracy pretrained Qwen2-1.5B, CUDA/bf16, tốc độ A40, VRAM 1.5B hoặc toàn bộ FLAN preparation 10M trên máy người dùng.
+- Đã hoàn tất hai run Qwen2-1.5B trên Colab, profile paper, seed 42: mean test 59,179% (HMoRA) và 60,056% (lightweight). [Kết quả và nguồn artifacts](../results/qwen2_paper_v1.seed42.json) ghi lại scores, checkpoint selection và SHA256. Chưa xác nhận accuracy paper, độ biến thiên nhiều seed, accuracy pretrained hoặc parity end-to-end CUDA/BF16; chưa có đối chứng hiệu năng trên A40.
 - Không hỗ trợ gradient checkpointing vì cache router phải tương thích recomputation; wrapper chặn checkpointing đã bật khi khởi tạo. Không bật thủ công sau đó.
 - Checkpoint `last/training_state.pt` chỉ dùng file do chính project tạo. Không có distributed training hoặc optimizer sharding.
 

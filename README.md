@@ -1,10 +1,37 @@
-# HMoRA — bộ mã tái lập độc lập
+# HMoRA — Independent Reproduction
 
-Bộ mã PyTorch để triển khai lại **HMoRA: Making LLMs More Effective with Hierarchical Mixture of LoRA Experts (ICLR 2025)** từ paper đính kèm. Mục tiêu là có một project đọc được, sửa được và kiểm chứng được để làm nghiên cứu tiếp.
+Bộ mã PyTorch tái dựng **HMoRA: Making LLMs More Effective with Hierarchical Mixture of LoRA Experts (ICLR 2025)** trên Qwen2-1.5B. Project cung cấp notebook Colab tự chứa mã nguồn, công cụ huấn luyện/đánh giá và các kiểm tra để đối chiếu công thức paper với triển khai công khai.
 
-**Trạng thái:** đã kiểm thử CPU trên Qwen2 nhỏ, khởi tạo ngẫu nhiên; chưa chạy huấn luyện Qwen2-1.5B trên FLAN hoặc tái tạo các con số trong paper. Không có trọng số đã huấn luyện hay kết quả benchmark giả trong project.
+- [Notebook Colab](01_HMoRA_Paper_Reproduction_Colab.ipynb) · [Hướng dẫn sử dụng](HUONG_DAN_HMoRA_COLAB.md)
+- [Kết quả có thể đọc bằng máy](results/qwen2_paper_v1.seed42.json) · [Phân tích khoảng cách với paper](analysis/HMoRA_GAP_ANALYSIS_20261110.md)
+- [Ghi chú tái lập](docs/REPRODUCTION_NOTES.md) · [Đối chiếu code tác giả](docs/OFFICIAL_ALIGNMENT.md)
 
-Đã chạy thành công bước chuẩn bị dữ liệu thật cho cả 7 benchmark và MMLU probe 57 x 100 mẫu. Các manifest đã kiểm tra nằm trong `manifests/`; nội dung dataset không được đóng gói. Bộ kiểm thử hiện tại đạt 35 tests khi có checkout upstream để đối chiếu; báo cáo tại `docs/test-results.xml`.
+## Kết quả thực nghiệm
+
+Đã hoàn tất hai lượt fine-tuning trên Colab: **HMoRA** và **HMoRA lightweight**, mỗi phương pháp dùng **seed 42**, backbone `Qwen/Qwen2-1.5B`, profile `paper`. Bảng dưới được trích trực tiếp từ `result.json` của từng run trong bộ artifacts ngày 10/11/2026.
+
+| Benchmark | HMoRA | HMoRA lightweight |
+|---|---:|---:|
+| MMLU (macro) | 54.439% | 54.921% |
+| MMLU-Pro (macro) | 23.065% | 22.528% |
+| ARC-Challenge | 67.321% | 67.065% |
+| ARC-Easy | 83.628% | 84.470% |
+| OpenBookQA | 63.000% | 64.800% |
+| SWAG | 56.800% | 58.050% |
+| CommonsenseQA | 66.000% | 68.556% |
+| **Trung bình 7 benchmark** | **59.179%** | **60.056%** |
+
+Các số trên là kết quả **một training seed**, không phải mean/std qua nhiều seed. MMLU và MMLU-Pro dùng macro accuracy; trung bình cuối là trung bình không trọng số của 7 benchmark.
+
+Checkpoint tốt nhất được chọn theo trung bình validation ở **step 400** (HMoRA) và **step 600** (lightweight). Hai run dừng sớm lần lượt ở step 2400 và 2600 sau 10 lần validation không cải thiện. Số tham số trainable tương ứng là **97.421.336 (6,3108%)** và **60.344.912 (3,9091%)** so với backbone.
+
+**Chưa đạt accuracy công bố trong paper.** Khác biệt về số seed, sampling FLAN và các phép tính giữa paper/code public giới hạn việc so sánh trực tiếp. Xem [báo cáo phân tích](analysis/HMoRA_GAP_ANALYSIS_20261110.md) và [audit OpenBookQA](analysis/OPENBOOKQA_AUDIT_20261110.md) để biết các kiểm tra đã làm và những điểm chưa xác định được nguyên nhân.
+
+## Chạy trên Colab
+
+Mở [notebook](01_HMoRA_Paper_Reproduction_Colab.ipynb), chọn GPU và làm theo [hướng dẫn](HUONG_DAN_HMoRA_COLAB.md). Mặc định một lần Run all chạy tuần tự hai phương pháp với seed 42. Notebook tạo population FLAN 10M theo tỷ lệ paper, lưu checkpoint/resume trên Drive và hỗ trợ W&B. Tracking routing, gradient LM–aux, expert similarity/rank và probe được thu trong cùng lượt fine-tuning.
+
+Các lệnh CLI bên dưới hỗ trợ thí nghiệm mở rộng và nhiều seed; chúng không mô tả thêm kết quả đã hoàn tất. Manifests nằm trong `manifests/`; dataset, ZIP tải từ Drive và model checkpoints được giữ ngoài Git. Bản tóm tắt trong `results/` lưu đường dẫn nguồn cùng SHA256 của từng `result.json` để đối chiếu với artifacts gốc.
 
 ## Cấu hình theo repository tác giả
 
@@ -99,7 +126,7 @@ Windows PowerShell: thay lệnh activate bằng `.venv\Scripts\Activate.ps1`.
 
 `smoke.py` không tải model/dataset, không cần GPU. Nó chỉ chứng minh forward/backward và optimizer chạy, không phải thực nghiệm của paper.
 
-Trainer hiện là **single GPU**, không hỗ trợ DDP/FSDP/QLoRA hoặc gradient checkpointing. Dùng backbone gốc, không lượng tử hóa, cho lượt đối chiếu đầu tiên. Paper dùng A40; cần đo VRAM thực tế theo batch/sequence của bạn. Nếu giảm batch vật lý từ 4 xuống 1 và tăng accumulation từ 3 lên 12, thống kê token auxiliary sẽ thay đổi; ghi nhận đây là thay đổi protocol.
+Trainer hiện là **single GPU**, không hỗ trợ DDP/FSDP/QLoRA hoặc checkpointing backbone/router. Build `2026-11-09-expert-memory-v2` dùng recomputation riêng cho toán sparse expert và chunked CE; router/dropout vẫn chỉ chạy một lần. Dùng backbone gốc, không lượng tử hóa, cho lượt đối chiếu đầu tiên. Paper dùng A40; cần đo VRAM thực tế theo batch/sequence của bạn và ghi rõ triển khai khi báo throughput/VRAM. Nếu giảm batch vật lý từ 4 xuống 1 và tăng accumulation từ 3 lên 12, thống kê token auxiliary sẽ thay đổi; ghi nhận đây là thay đổi protocol.
 
 ## 4. Khóa phiên bản model và dữ liệu
 

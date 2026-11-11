@@ -1,0 +1,16 @@
+{
+  "commit": "71b45b63f58a7ca30d1ec834174eeca16587a694",
+  "url": "https://github.com/LiaoMengqi/HMoRA.git",
+  "hash_policy": "sha256 of git blob with LF newlines",
+  "sha256_lf": {
+    "hmora/__init__.py": "1664c080d0a02dacf0f526647da8ab26c3fe3467db015210763eafdbde33f0c7",
+    "hmora/config.py": "7a6ab3468688c6207993351ee7c8b7b3a7c3103d4d3e09562d2cdae4d1f28a6d",
+    "hmora/model.py": "c6a330427ddbd92033a98beb6284a731e38e551cbcb48d12657bd21cbeac96b4",
+    "example_train.py": "50cdd7b7a4044a4ff58fc75a4e2cc362d57f0bcd1bffa22d4a50b3c83a2668ce",
+    "train.py": "b0f51f5c42a30f56e489f806e26e93c69172d9324914f09165819dd78e7ca1f2",
+    "utils/setup.py": "4dc38ab9d046dcbfef9843eda040814b04013ae227a4e8ff170fbd07a1d29658",
+    "utils/evaluator.py": "174fa69cd9b578f5c677da7e94d7d45e06733a452fdbe1311dd210b4fa5fd344",
+    "utils/data_process.py": "a9be1d0a67384a7e94c03968ece45fbd49c447032cc809920de3e4ce40e9a8b7",
+    "utils/func.py": "3f4f39b1247566f9217b9cdf5f5c65e2466ac96c1ca1141af5378554d2bd33ab"
+  }
+}

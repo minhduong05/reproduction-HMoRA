@@ -2,6 +2,23 @@ import math
 import torch
 import torch.nn.functional as F
 from torch import nn
+from torch.utils.checkpoint import checkpoint
+
+
+def sparse_expert_delta(flat, gate, lora_a, lora_b, shared_a):
+    """Pure expert math: no dropout, router cache, hooks or mutable state.
+
+    Rematerialize this operation in backward instead of retaining one
+    selected-token x output-width tensor per expert and projection.
+    """
+    delta = flat.new_zeros(flat.shape[0], lora_b.shape[1])
+    for i in range(gate.shape[-1]):
+        rows = torch.where(gate[:, i] != 0)[0]
+        if rows.numel():
+            a = lora_a[0 if shared_a else i]
+            y = F.linear(F.linear(flat[rows], a), lora_b[i])
+            delta = delta.index_add(0, rows, y * gate[rows, i, None])
+    return delta
 
 
 class AdapterLinear(nn.Module):
@@ -52,14 +69,15 @@ class AdapterLinear(nn.Module):
         else:
             gate = self.router(x).reshape(-1, self.e).to(z.dtype)
             flat = z.reshape(-1, self.in_features)
-            delta = flat.new_zeros(flat.shape[0], self.out_features)
             # Actual sparse dispatch: do not evaluate an expert on unassigned tokens.
             # Soft routing intentionally dispatches all tokens to all experts.
-            for i in range(self.e):
-                rows = torch.where(gate[:, i] != 0)[0]
-                if rows.numel():
-                    a = self.lora_a[0 if self.shared_a else i]
-                    y = F.linear(F.linear(flat[rows], a), self.lora_b[i])
-                    delta = delta.index_add(0, rows, y * gate[rows, i, None])
+            args = (flat, gate, self.lora_a, self.lora_b, self.shared_a)
+            if torch.is_grad_enabled() and any(t.requires_grad for t in args[:4]):
+                # Routing/dropout have already run once outside this pure function.
+                # Non-reentrant checkpoint also supports telemetry's autograd.grad.
+                delta = checkpoint(sparse_expert_delta, *args,
+                                   use_reentrant=False, preserve_rng_state=False)
+            else:
+                delta = sparse_expert_delta(*args)
             delta = delta.reshape(*x.shape[:-1], self.out_features)
         return residual + (delta * self.scaling).to(residual.dtype)

@@ -1,0 +1,16 @@
+{
+  "hmora/__init__.py": "21464dc9fd4d6520ea7966b56c192476e4645449ba3137b8df939f37fca5accc",
+  "hmora/config.py": "5d6c79c8fe8f24c8cf1d203295f553ca327aa6347629ad99f1f17abe0b043456",
+  "hmora/losses.py": "161ea107a0acd6e27e1afa304e7c1a3f0d3759cf6d3ed6bd4ac059ff6c330b28",
+  "hmora/routing.py": "d9b877356f73bcff35e455710f22f1928cb052c2a5b4269871870e10c9ef0b92",
+  "hmora/adapters.py": "31069b1513bc0c255cf06bea850d8a034a8cb1938c74e089138db12d9e113d3c",
+  "hmora/model.py": "ed93615d9a078d77b59ee4f3138b1b21dd3ad18cf5068e9f1add3e27b5a7e1bd",
+  "hmora/data.py": "8b3126efabc2db4b3e132b91b6bb24608148f2b155e7d896ff09604d3d5c0394",
+  "hmora/colab_data.py": "295059ad2d5fd006ab94a8eca4b663e168cc7fc1392a0330c7ab7dd8d319dbb8",
+  "hmora/benchmarks.py": "344aa2440710e15ced9ab121814b4de4f9e4110efa9ed30d9b98c441a94d23fb",
+  "hmora/evaluate.py": "a43fed3006c64e852f8f2bcb3838d49e9ae2b69278ff7964ce2aeb3de05ea014",
+  "hmora/checkpoint.py": "0b2b506d8359a31bb774a8633fd412a9f8acfd96da133697f98b011d6863d273",
+  "hmora/train.py": "044c9ecb47b8ff087c5aaadf916ae1a95c154ee2a3028d7354ec36ed0f10f32f",
+  "hmora/colab_runtime.py": "1473948669621b213f492275240663fdf29b05ac877d1089a10c6a63831e0911",
+  "hmora/telemetry.py": "5dfb463c182cfa4a027f834b2fd7c745394340c1325dc19254a94848851096cd"
+}

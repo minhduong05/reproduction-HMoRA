@@ -1,0 +1,88 @@
+{
+  "experiment": "qwen2_paper_v1",
+  "artifact_date": "2026-11-10",
+  "notebook": "01_HMoRA_Paper_Reproduction_Colab.ipynb",
+  "model": {
+    "name": "Qwen/Qwen2-1.5B",
+    "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+  },
+  "semantics": "paper",
+  "metric": "Unweighted mean of seven test scores; macro accuracy for MMLU and MMLU-Pro, accuracy for the remaining benchmarks. Values are fractions.",
+  "scope": "One training seed per method; no cross-seed mean or standard deviation. Best checkpoint selected using validation only. Paper accuracy has not been reproduced.",
+  "runs": {
+    "hmora_base": {
+      "seed": 42,
+      "best_step": 400,
+      "last_step": 2400,
+      "best_validation_mean": 0.5888602269178647,
+      "test_scores": {
+        "mmlu": 0.5443891738722698,
+        "mmlu_pro": 0.23065165045084138,
+        "arc_c": 0.6732081911262798,
+        "arc_e": 0.8362794612794613,
+        "openbookqa": 0.63,
+        "swag": 0.568,
+        "commonsenseqa": 0.66
+      },
+      "test_mean": 0.591789782389836,
+      "test_samples": {
+        "mmlu": 2000,
+        "mmlu_pro": 2000,
+        "arc_c": 1172,
+        "arc_e": 2376,
+        "openbookqa": 500,
+        "swag": 2000,
+        "commonsenseqa": 900
+      },
+      "parameters": {
+        "trainable": 97421336,
+        "total": 1641135640,
+        "base_parameters": 1543714304,
+        "trainable_percent_of_base": 6.310839754970619,
+        "unique_router_count": 196
+      },
+      "source": {
+        "archive": "qwen2_paper_v1-20261110T034755Z-1-002.zip",
+        "member": "qwen2_paper_v1/hmora_base/seed42/result.json",
+        "sha256": "515f76502dc65b181329f07940dcfcec9eed485e8a45770d8464fed685420e39"
+      }
+    },
+    "hmora_light": {
+      "seed": 42,
+      "best_step": 600,
+      "last_step": 2600,
+      "best_validation_mean": 0.5951654315090046,
+      "test_scores": {
+        "mmlu": 0.5492052913275672,
+        "mmlu_pro": 0.2252847800117849,
+        "arc_c": 0.6706484641638225,
+        "arc_e": 0.8446969696969697,
+        "openbookqa": 0.648,
+        "swag": 0.5805,
+        "commonsenseqa": 0.6855555555555556
+      },
+      "test_mean": 0.6005558658222429,
+      "test_samples": {
+        "mmlu": 2000,
+        "mmlu_pro": 2000,
+        "arc_c": 1172,
+        "arc_e": 2376,
+        "openbookqa": 500,
+        "swag": 2000,
+        "commonsenseqa": 900
+      },
+      "parameters": {
+        "trainable": 60344912,
+        "total": 1604059216,
+        "base_parameters": 1543714304,
+        "trainable_percent_of_base": 3.9090725429982154,
+        "unique_router_count": 56
+      },
+      "source": {
+        "archive": "qwen2_paper_v1-20261110T034755Z-1-003.zip",
+        "member": "qwen2_paper_v1/hmora_light/seed42/result.json",
+        "sha256": "5aa248197c6d2dc53520e6d71431c36dbe51ad5b85c96c4bd0bded3229b80532"
+      }
+    }
+  }
+}

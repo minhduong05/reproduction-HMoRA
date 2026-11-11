@@ -1,0 +1,121 @@
+{
+  "hmora_base": {
+    "trainable": 97421336,
+    "total": 1641135640,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 6.310839754970619,
+    "unique_router_count": 196
+  },
+  "hmora_light": {
+    "trainable": 60344912,
+    "total": 1604059216,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 3.9090725429982154,
+    "unique_router_count": 56
+  },
+  "router_sharing_only": {
+    "trainable": 96056480,
+    "total": 1639770784,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 6.222425985890197,
+    "unique_router_count": 112
+  },
+  "single_lora_only": {
+    "trainable": 73752008,
+    "total": 1617466312,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.777568479406925,
+    "unique_router_count": 140
+  },
+  "hydra_only": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "hydra_plus_1.2": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "hydra_plus_1.4": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "hydra_plus_1.6": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "hydra_plus_1.8": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "hydra_plus_2.0": {
+    "trainable": 68921368,
+    "total": 1612635672,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.46464529229367,
+    "unique_router_count": 196
+  },
+  "loraplus_only_extra": {
+    "trainable": 97421336,
+    "total": 1641135640,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 6.310839754970619,
+    "unique_router_count": 196
+  },
+  "lora_r8": {
+    "trainable": 9232384,
+    "total": 1552946688,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 0.5980629949516877,
+    "unique_router_count": 0
+  },
+  "lora_r64": {
+    "trainable": 73859072,
+    "total": 1617573376,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 4.7845039596135015,
+    "unique_router_count": 0
+  },
+  "molora": {
+    "trainable": 59122336,
+    "total": 1602836640,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 3.8298755052541122,
+    "unique_router_count": 84
+  },
+  "mixlora": {
+    "trainable": 61301408,
+    "total": 1605015712,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 3.9710332307706593,
+    "unique_router_count": 84
+  },
+  "hydralora": {
+    "trainable": 49432096,
+    "total": 1593146400,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 3.20215313623213,
+    "unique_router_count": 196
+  },
+  "full_ft": {
+    "trainable": 1543714304,
+    "total": 1543714304,
+    "base_parameters": 1543714304,
+    "trainable_percent_of_base": 100.0,
+    "unique_router_count": 0
+  }
+}

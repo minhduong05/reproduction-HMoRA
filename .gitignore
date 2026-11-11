@@ -4,3 +4,24 @@ __pycache__/
 data/
 runs/
 .venv/
+tmp/
+
+# Local environment, credentials and editor state
+.env
+.env.*
+!.env.example
+.ipynb_checkpoints/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Experiment downloads, weights and generated reports
+*.zip
+*.safetensors
+*.pt
+*.pth
+wandb/
+docs/*tests.xml
+docs/test-results.xml
+COLAB_CELL_*.txt

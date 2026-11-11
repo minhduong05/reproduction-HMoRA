@@ -8,7 +8,7 @@ from .config import write_json
 
 @torch.no_grad()
 def evaluate_benchmark(model, tokenizer, path, batch_size=4, max_length=1024,
-                       prompt_style="official_eval_human", predictions_path=None, num_choices=None):
+                       prompt_style="official_eval_human", predictions_path=None, num_choices=None, calibration_bins=0):
     was_training = model.training
     model.eval()
     device = next(model.parameters()).device
@@ -41,7 +41,11 @@ def evaluate_benchmark(model, tokenizer, path, batch_size=4, max_length=1024,
         with open(path, "w", encoding="utf-8") as f:
             for row in predictions:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return score_predictions(predictions)
+    result = score_predictions(predictions)
+    if calibration_bins:
+        from .telemetry import calibration_metrics
+        result['calibration'] = calibration_metrics(predictions, calibration_bins)
+    return result
 
 
 def evaluate_suite(model, tokenizer, root, split="validation", out_dir=None, **kwargs):

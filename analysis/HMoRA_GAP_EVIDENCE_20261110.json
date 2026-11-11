@@ -1,0 +1,238 @@
+{
+  "checked_on": "2026-11-10",
+  "runs": {
+    "hmora_base": {
+      "checks": {
+        "model_id": true,
+        "rank8": true,
+        "experts8": true,
+        "topk2": true,
+        "lr_2e5": true,
+        "batch12": true,
+        "warmup500": true,
+        "lambda003": true,
+        "gamma1_04": true,
+        "epsilon4_mu_minus2": true,
+        "maxsteps10k_eval200_patience10": true
+      },
+      "model": {
+        "name": "Qwen/Qwen2-1.5B",
+        "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+      },
+      "semantics": "paper",
+      "scaling": "none",
+      "best_step": 400,
+      "consumed_draws_at_best": 4800,
+      "last_step": 2400,
+      "openbookqa_test": 0.63,
+      "max_obqa_validation": 0.652,
+      "validation_trajectory": [
+        {
+          "step": 200,
+          "mean": 0.5734024851431346,
+          "obqa": 0.604
+        },
+        {
+          "step": 400,
+          "mean": 0.5888602269178647,
+          "obqa": 0.628
+        },
+        {
+          "step": 600,
+          "mean": 0.5870007599528076,
+          "obqa": 0.652
+        },
+        {
+          "step": 800,
+          "mean": 0.5713242230018377,
+          "obqa": 0.636
+        },
+        {
+          "step": 1000,
+          "mean": 0.5721769480383406,
+          "obqa": 0.63
+        },
+        {
+          "step": 1200,
+          "mean": 0.5689421838881358,
+          "obqa": 0.626
+        },
+        {
+          "step": 1400,
+          "mean": 0.5645791741086436,
+          "obqa": 0.626
+        },
+        {
+          "step": 1600,
+          "mean": 0.5656803614203573,
+          "obqa": 0.632
+        },
+        {
+          "step": 1800,
+          "mean": 0.57009180800855,
+          "obqa": 0.646
+        },
+        {
+          "step": 2000,
+          "mean": 0.5733601924135259,
+          "obqa": 0.618
+        },
+        {
+          "step": 2200,
+          "mean": 0.557183423503732,
+          "obqa": 0.62
+        },
+        {
+          "step": 2400,
+          "mean": 0.5755527966384487,
+          "obqa": 0.638
+        }
+      ],
+      "train_probe_first": {
+        "step": 0,
+        "train_probe_nll": 2.9409501101947635,
+        "rows": 32,
+        "max_source_length": 256,
+        "max_target_length": 64,
+        "scope": "fixed TRAIN probe, unsmoothed target-token weighted NLL; not held-out accuracy"
+      },
+      "train_probe_last": {
+        "step": 2400,
+        "train_probe_nll": 2.2837169554786407,
+        "rows": 32,
+        "max_source_length": 256,
+        "max_target_length": 64,
+        "scope": "fixed TRAIN probe, unsmoothed target-token weighted NLL; not held-out accuracy"
+      }
+    },
+    "hmora_light": {
+      "checks": {
+        "model_id": true,
+        "rank8": true,
+        "experts8": true,
+        "topk2": true,
+        "lr_2e5": true,
+        "batch12": true,
+        "warmup500": true,
+        "lambda003": true,
+        "gamma1_04": true,
+        "epsilon4_mu_minus2": true,
+        "maxsteps10k_eval200_patience10": true
+      },
+      "model": {
+        "name": "Qwen/Qwen2-1.5B",
+        "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+      },
+      "semantics": "paper",
+      "scaling": "none",
+      "best_step": 600,
+      "consumed_draws_at_best": 7200,
+      "last_step": 2600,
+      "openbookqa_test": 0.648,
+      "max_obqa_validation": 0.644,
+      "validation_trajectory": [
+        {
+          "step": 200,
+          "mean": 0.5721680951635089,
+          "obqa": 0.598
+        },
+        {
+          "step": 400,
+          "mean": 0.5898219677386007,
+          "obqa": 0.642
+        },
+        {
+          "step": 600,
+          "mean": 0.5951654315090046,
+          "obqa": 0.644
+        },
+        {
+          "step": 800,
+          "mean": 0.5753978324748698,
+          "obqa": 0.638
+        },
+        {
+          "step": 1000,
+          "mean": 0.573433818905593,
+          "obqa": 0.632
+        },
+        {
+          "step": 1200,
+          "mean": 0.5747753621541287,
+          "obqa": 0.628
+        },
+        {
+          "step": 1400,
+          "mean": 0.5763698311529782,
+          "obqa": 0.618
+        },
+        {
+          "step": 1600,
+          "mean": 0.5743736045345472,
+          "obqa": 0.632
+        },
+        {
+          "step": 1800,
+          "mean": 0.564928428281315,
+          "obqa": 0.616
+        },
+        {
+          "step": 2000,
+          "mean": 0.5828798595431931,
+          "obqa": 0.64
+        },
+        {
+          "step": 2200,
+          "mean": 0.5650449740817989,
+          "obqa": 0.642
+        },
+        {
+          "step": 2400,
+          "mean": 0.5834311228572906,
+          "obqa": 0.634
+        },
+        {
+          "step": 2600,
+          "mean": 0.5769575040503993,
+          "obqa": 0.636
+        }
+      ],
+      "train_probe_first": {
+        "step": 0,
+        "train_probe_nll": 2.940950156841877,
+        "rows": 32,
+        "max_source_length": 256,
+        "max_target_length": 64,
+        "scope": "fixed TRAIN probe, unsmoothed target-token weighted NLL; not held-out accuracy"
+      },
+      "train_probe_last": {
+        "step": 2600,
+        "train_probe_nll": 2.278445637312488,
+        "rows": 32,
+        "max_source_length": 256,
+        "max_target_length": 64,
+        "scope": "fixed TRAIN probe, unsmoothed target-token weighted NLL; not held-out accuracy"
+      }
+    }
+  },
+  "seed_config": {
+    "seeds": [
+      42
+    ],
+    "dataset_seed": 42,
+    "benchmark_seed": 42
+  },
+  "scope": "CPU artifact/source audit; no new training or GPU inference",
+  "reported_8323_lattice_check": {
+    "assumptions": {
+      "runs": 5,
+      "test_questions_each": 500,
+      "unweighted_binary_accuracy": true
+    },
+    "percent_granularity": "0.04",
+    "reported": "83.23",
+    "multiple_of_granularity": "2080.75",
+    "exactly_on_grid": false,
+    "meaning": "requires clarification of counts/aggregation; not proof of fabrication or explanation of the full accuracy gap"
+  }
+}

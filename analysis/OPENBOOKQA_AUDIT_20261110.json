@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-10",
+  "archives": [
+    {
+      "name": "qwen2_paper_v1-20261110T034755Z-1-001.zip",
+      "bytes": 1839199435,
+      "file_count": 49,
+      "unpacked_bytes": 2037459567
+    },
+    {
+      "name": "qwen2_paper_v1-20261110T034755Z-1-002.zip",
+      "bytes": 1752940404,
+      "file_count": 48,
+      "unpacked_bytes": 1935841357
+    },
+    {
+      "name": "qwen2_paper_v1-20261110T034755Z-1-003.zip",
+      "bytes": 1667368372,
+      "file_count": 48,
+      "unpacked_bytes": 1827575020
+    }
+  ],
+  "runs": {
+    "hmora_base": {
+      "seed": 42,
+      "best_step": 400,
+      "stop_step": 2400,
+      "test_correct": 315,
+      "test_n": 500,
+      "test_accuracy_percent": 63.0,
+      "paper_openbookqa_percent": 83.23,
+      "delta_pp": -20.230000000000004,
+      "all_test_indices_0_to_499": true,
+      "all_recorded_predictions_match_score_argmax": true,
+      "answer_counts": {
+        "0": 138,
+        "2": 132,
+        "1": 126,
+        "3": 104
+      },
+      "prediction_counts": {
+        "2": 113,
+        "1": 151,
+        "3": 99,
+        "0": 137
+      },
+      "confusion_true_rows_predicted_columns": [
+        [
+          88,
+          24,
+          15,
+          11
+        ],
+        [
+          16,
+          88,
+          10,
+          12
+        ],
+        [
+          18,
+          19,
+          79,
+          16
+        ],
+        [
+          15,
+          20,
+          9,
+          60
+        ]
+      ],
+      "best_global_label_permutation": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "correct_under_best_permutation": 315,
+      "tied_top_score_rows": 14,
+      "wrong_tied_top_score_rows": 10,
+      "source_hash_mismatches": []
+    },
+    "hmora_light": {
+      "seed": 42,
+      "best_step": 600,
+      "stop_step": 2600,
+      "test_correct": 324,
+      "test_n": 500,
+      "test_accuracy_percent": 64.8,
+      "paper_openbookqa_percent": 82.2,
+      "delta_pp": -17.400000000000006,
+      "all_test_indices_0_to_499": true,
+      "all_recorded_predictions_match_score_argmax": true,
+      "answer_counts": {
+        "0": 138,
+        "2": 132,
+        "1": 126,
+        "3": 104
+      },
+      "prediction_counts": {
+        "0": 143,
+        "2": 135,
+        "1": 118,
+        "3": 104
+      },
+      "confusion_true_rows_predicted_columns": [
+        [
+          92,
+          17,
+          19,
+          10
+        ],
+        [
+          22,
+          77,
+          14,
+          13
+        ],
+        [
+          16,
+          10,
+          90,
+          16
+        ],
+        [
+          13,
+          14,
+          12,
+          65
+        ]
+      ],
+      "best_global_label_permutation": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "correct_under_best_permutation": 324,
+      "tied_top_score_rows": 5,
+      "wrong_tied_top_score_rows": 4,
+      "source_hash_mismatches": []
+    }
+  },
+  "official_data_check": {
+    "url": "https://huggingface.co/datasets/allenai/openbookqa/resolve/388097ea7776314e93a529163e0fea805b8a6454/main/test-00000-of-00001.parquet",
+    "revision": "388097ea7776314e93a529163e0fea805b8a6454",
+    "official_rows": 500,
+    "checked": 500,
+    "mismatched_indices": [],
+    "max_wrapped_input_tokens": 136,
+    "inputs_over_1024": 0,
+    "answer_token_ids": {
+      "A": [
+        32
+      ],
+      "B": [
+        33
+      ],
+      "C": [
+        34
+      ],
+      "D": [
+        35
+      ]
+    }
+  },
+  "unique_file_paths": 145,
+  "duplicate_file_paths": [],
+  "paired": {
+    "identical_inputs_and_answers": true,
+    "both_correct": 298,
+    "both_wrong": 159,
+    "base_only_correct": 17,
+    "light_only_correct": 26
+  },
+  "limitations": [
+    "Archive central directories inspected; large checkpoint contents were not decompressed or fully CRC-tested.",
+    "Recorded scores were checked, but logits were not independently recomputed with either model.",
+    "No GPU, model weights, retraining, or benchmark prompt tuning was used in this audit.",
+    "This audit does not establish the cause of the gap to the paper or validate all training/method semantics."
+  ]
+}
