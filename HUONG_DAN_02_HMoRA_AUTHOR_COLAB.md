@@ -1,7 +1,19 @@
 # Hướng dẫn notebook 02: HMoRA gốc bằng code tác giả
 
 Notebook: [02_HMoRA_Author_Code_Base_Colab.ipynb](02_HMoRA_Author_Code_Base_Colab.ipynb).
-Build: **2026-11-10-author-native-v1**. Chỉ một run: **HMoRA gốc, seed42**. Không train lightweight.
+
+Run seed42 đã hoàn tất: mean test60,905%, best step3000/dừng5000. Xem [kết quả và giới hạn dữ liệu](docs/AUTHOR_RUN_RESULTS.md) trước khi diễn giải score; phát hiện question-level train–test exposure, chưa tái lập accuracy paper. Các mô tả kiểm thử khi soạn notebook bên dưới không thay thế kết quả thực nghiệm này.
+
+**Bản kiểm tra cuối v3:** giữ thuật toán/siêu tham số native đã đối chiếu; thêm cell13.1 để tự vẽ hình sau train. W&B chỉ nhận loss/LR/grad norm, validation/calibration, timing/VRAM và routing/probe tổng hợp; toàn bộ logs chi tiết vẫn lưu trên Drive. Không cần fine-tune lần hai để lấy hình.
+
+Cell13.1 lưu PNG160dpi và PDF trong `hmora_base_author/seed42/figures/`, gồm so paper từng benchmark, loss/validation, entropy và utilization prompt/target ở layer0/12/27, expert cosine/CKA, gradient conflict, effective rank và reliability. `figure_manifest.json` ghi scope mỗi hình. Hình expert theo snapshot có nhãn step, không mặc định là best. t-SNE lấy probabilities từ fixed TRAIN probe ở best checkpoint được khôi phục; không phải MMLU57unseen tasks/Figure4 paper và không chứng minh task specialization chỉ từ cụm2D. Nếu ít hơn8probe hoặc probabilities không biến thiên thì không vẽ t-SNE. Những hình này đọc logs trên CPU, không nạp lại backbone.
+
+V3 dùng experiment mới `qwen2_author_base_seed42_v3`; nếu đã chạy buildv1/v2, giữ nguyên notebook của build đó để resume, không chép support code mới vào run đang dở. Sau khi DONE, có thể giải phóng GPU và chạy lại các cell đọc kết quả/biểu đồ trên CPU sau mount Drive và tạo support files.
+Build: **2026-11-15-author-native-final-v3**. Chỉ một run: **HMoRA gốc, seed42**. Không train lightweight.
+
+Bản rà soát15/11 còn gọi trực tiếp `format_source`, `format_target`, `create_scheduler`, `clip_gradients` từ example_train.py đã khóa hash. Test mới thực thi **hàm train() nguyên bản** trên tiny CPU và so từng trainable sau mỗi optimizer update, có dropout/warmup. Vòng điều phối dài hạn vẫn thêm validation/resume/tracking; không tuyên bố chạy nguyên xi script public hoặc đã khôi phục trọn bộ thí nghiệm Table2.
+
+Experiment mặc định mới là `qwen2_author_base_seed42_v3`, tách v1 vì support source thay đổi. Nếu bạn đã train v1 thì giữ notebook/build v1 để resume v1; không thay file hỗ trợ giữa run. Không xóa checkpoint v1 hoặc kết quả01.
 
 ## 1. Mục tiêu và giới hạn
 
@@ -23,6 +35,7 @@ Chưa có sampled indices/config Table2 cuối của tác giả, nên không th�
 | Accumulation | Backward loss/3 | Giữ native loss.backward() không chia3 |
 | Clip/weight decay | Clip1; WD loại một số tensor | Không clip mặc định; WD toàn bộ trainables như native optimizer |
 | Train tokenization | Budget source1024/target512 riêng | Tokenize cặp, tổng1024; task source1024, task auxiliary1000 |
+| Hàm train hỗ trợ | Phiên bản triển khai lại | Dùng trực tiếp prompt/target/scheduler/clipping của example_train.py |
 | Numerical mode | BF16 backbone/compute, trainablesFP32 | Mặc định FP32 như example_train.py |
 | Thứ tự mẫu train | Sampler có RNG riêng | DataLoader shuffle dùng RNG chung như code tác giả |
 | Evaluator | Hàm viết lại, giới hạn input1024 | Chạy hàm evaluate thật của tác giả, không cắt input |
@@ -38,7 +51,7 @@ Kernel attention mặc định `auto`, tức để Transformers chọn như lờ
 2. Runtime → Change runtime type → **Runtime Version2026.07**, **GPU A100**, High RAM nếu có. Chọn2026.04 nếu2026.07 không có và xác nhận Python3.12.
 3. Sau connect kiểm tra GPU80GB. Notebook yêu cầu VRAM≥75GiB. A10040GB của phiên khác không đủ cơ sở để chạy cấu hình này.
 4. Secrets: `WANDB_API_KEY`, tùy chọn `HF_TOKEN` Read, bật quyền notebook. Không đặt token vào CONFIG hoặc gửi token cho người khác.
-5. Đọc cellCONFIG. Default một seed42, method hmora_base_author, `resume=True`, experiment mới `qwen2_author_base_seed42_v1`.
+5. Đọc cellCONFIG. Default một seed42, method hmora_base_author, `resume=True`, experiment mới `qwen2_author_base_seed42_v3`.
 6. Giữ `numeric_mode="author_fp32"` cho lượt gần example_train.py nhất. Đây có thể chậm hơn BF16 của run cũ.
 7. Run all. Lần đầu cell cài môi trường có thể yêu cầu **Restart session**; thực hiện rồi chạy lại từ CONFIG. Đừng chọn xóa runtime chỉ để restart Python.
 
@@ -50,7 +63,7 @@ Notebook tự cài Torch2.5.1 CUDA12.4, Transformers4.44.2, PEFT0.13.2, Accelera
 2. Các cell writefile dựng support code và toàn bộ TRACKING_CONFIG.
 3. Clone repo vào `/content/hmora_author_source_71b45b63`, checkout detached commit và kiểm tra source lock. Cell in ACTUAL_AUTHOR_PACKAGE/ADAPTER.
 4. Hiển thị toàn bộ file model.py của tác giả để học/đọc. Đây là file thật đã khóa, không một bản thay thế.
-5. Chạy bộ test tiny trong subprocess **CPU-only**. Không tải weights1.5B/FLAN ở bước test.
+5. Chạy10tests tiny trong subprocess **CPU-only**. Có đối chiếu hàm train() thật, tokenizer dài1024 và formatter7benchmark. Không tải weights1.5B/FLAN ở bước test.
 6. Kết nối Drive/HF/W&B, kiểm tra GPU. W&B project mới `hmora-author-base-reproduction`.
 7. Khôi phục hoặc dựng FLAN index10M và benchmark. Cùng nguồn/revision/seed của run cũ giữ bank cố định; thứ tự tiêu thụ mẫu đổi sang DataLoader native.
 8. Dựng RUN_CFG, tải model thật, chạy memory preflight. In native class, dtypes, learned-alpha count, LoRA scaling và actual trainables.
@@ -60,6 +73,12 @@ Notebook tự cài Torch2.5.1 CUDA12.4, Transformers4.44.2, PEFT0.13.2, Accelera
 Nếu lỗi source hash/commit, không bỏ assert. Kiểm tra thư mục clone. Không sửa/reset repo thật để ép qua guard. Khi có package hmora của notebook khác còn trong memory, restart session trước.
 
 ## 5. FLAN và cache dùng lại
+
+Repo tác giả chỉ kèm `dataset/example_data.parquet`: **7.192 dòng**, hai cột `source`/`target`, 1.327.403bytes. Đây là sample chạy thử. Theo lệnh README batch1×accum12, một epoch chỉ có599optimizer updates đầy đủ; đặt max_steps10000 không tự tạo thêm data/epoch. Notebook không dùng sample này để train chính.
+
+Code cốt lõi, script train ví dụ, formatter/evaluator và generation demo có sẵn. Nhưng repo không chứa full10M đã lấy mẫu, danh sách original indices/seed sampling, toàn bộ benchmark subset indices, hoặc launch config/checkpoints cho từng run Table2. Vì vậy **có code để train HMoRA** không có nghĩa **clone rồi Run all sẽ tái lập chính xác điểm Table2**.
+
+Cell5 ghi inventory/hash/sample metadata vào `author_release_audit.json` trên Drive. Xem thêm [audit kết quả và nguồn upstream](docs/AUTHOR_RUN_RESULTS.md).
 
 Nguồn là `sordonia/flan-10k-flat` mà paper dẫn, chứa khoảng10,9M hàng. Không phải toàn bộ raw FLAN v2. Bốn quotas là5.250.000/3.150.000/1.040.000/560.000, sampling có hoàn lại. Original sampled indices tác giả không biết.
 
@@ -100,8 +119,9 @@ Kiểm tra trên benchmark đã xuất của run01: input OpenBookQA dài nhất
 Kết quả mới:
 
 ```text
-MyDrive/HMoRA_reproduction/qwen2_author_base_seed42_v1/
+MyDrive/HMoRA_reproduction/qwen2_author_base_seed42_v3/
   notebook_config.json
+  author_release_audit.json
   hmora_base_author/seed42/
     run_config.json
     environment.json
@@ -150,4 +170,4 @@ Chỉ so **test** seed42 với test paper, không lấy best validation thay tes
 
 Nguồn: [repo khóa commit](https://github.com/LiaoMengqi/HMoRA/tree/71b45b63f58a7ca30d1ec834174eeca16587a694), [paper](https://openreview.net/forum?id=lTkHiXeuDl), [Colab runtime versions](https://research.google.com/colaboratory/runtime-version-faq.html).
 
-Trạng thái kiểm chứng: toàn project70 tests đạt ở lần kiểm tra tích hợp; mã trích độc lập từ notebook02 đạt7 tests native, gồm forward/gradient có B khác0, nhiều optimizer updates không chia accumulation, scorer thật tác giả, memory preflight không đổi weights/RNG, tracking không đổi weights, baseline RNG và interrupted resume. Báo cáo: `docs/upstream-full-tests.xml`, `docs/upstream-notebook-standalone-tests.xml`. Chưa train1.5B native FP32/BF16 thực tế trên GPU trong lúc soạn notebook; không bảo đảm accuracy64,16% hoặc mọi shape vừa80GB chỉ từ testCPU.
+Trạng thái kiểm chứng bản15/11: toàn project73 tests đạt; mã trích độc lập từ notebook02 đạt10tests native, gồm forward/gradient có B khác0, nhiều optimizer updates không chia accumulation, **thực thi train() nguyên bản của tác giả và đối chiếu từng update**, tokenization dài1024, formatter7benchmarks, scorer thật tác giả, memory preflight không đổi weights/RNG, tracking không đổi weights, baseline RNG và interrupted resume. Báo cáo: `docs/upstream-full-tests.xml`, `docs/upstream-notebook-standalone-tests.xml`. Chưa train1.5B native FP32/BF16 thực tế trên GPU trong lúc soạn notebook; không bảo đảm accuracy64,16% hoặc mọi shape vừa80GB chỉ từ testCPU.

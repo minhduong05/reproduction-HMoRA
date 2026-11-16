@@ -204,6 +204,20 @@ def test_all_native_telemetry_does_not_change_training(tmp_path, monkeypatch):
         torch.testing.assert_close(plain[name], measured[name], rtol=0, atol=0)
     for name in ['routing', 'gradient_conflict', 'experts', 'ranks', 'task_probe', 'task_variants', 'ablations', 'updates', 'probe_history']:
         assert (Path(tracked['output']) / 'tracking' / f'{name}.jsonl').stat().st_size > 0
+    # Exercise plots against real telemetry schemas, including best-vs-last labels.
+    import matplotlib
+    matplotlib.use('Agg')
+    import pandas as pd
+    from hmora.upstream_figures import plot_saved_run
+    frame = pd.DataFrame([{'benchmark': k, 'paper_five_seed_mean_percent': 50.,
+                           'test_seed42_percent': 50., 'delta_pp': 0.} for k in fake_eval(None,None,None,None)
+                          if k != 'average_accuracy'])
+    figures = plot_saved_run(tracked['output'], frame, layers=(0, 2, 3), show=False)
+    assert len(figures) >= 7
+    assert (Path(tracked['output']) / 'tracking/best_checkpoint_probe.json').exists()
+    for item in figures:
+        for suffix in ['png', 'pdf']:
+            assert (Path(tracked['output']) / 'figures' / (item['figure'] + '.' + suffix)).stat().st_size > 1000
 
 
 def test_evaluation_matches_actual_author_evaluator(tmp_path):
@@ -259,3 +273,94 @@ def test_baseline_measurement_preserves_training_rng(tmp_path, monkeypatch):
     engine.train_author_colab(cfg2)
     for name, value in weights(cfg2['output']).items():
         torch.testing.assert_close(value, plain[name], rtol=0, atol=0)
+
+
+def test_updates_match_execution_of_unmodified_example_train(tmp_path, monkeypatch):
+    """Execute the author's actual train() body, not a hand-written reference loop."""
+    from types import SimpleNamespace
+    import hmora.upstream_runtime as engine
+    from hmora.upstream_training import example_functions
+    cfg = config(tmp_path)
+    cfg['training']['warmup_steps'] = 2
+    cfg['data'].update(train_pair_max_length=1024, task_max_length=1024, task_aux_max_length=1000)
+    # Different lengths exercise left padding and target masking in both paths.
+    rows = [{'source': 'Question ' + 'one ' * (i % 4) + '?', 'target': 'yes' if i % 2 else 'no'}
+            for i in range(36)]
+    Path(cfg['data']['train']).write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
+    monkeypatch.setattr(engine, 'build_model', tiny)
+    monkeypatch.setattr(engine, 'evaluate_suite', fake_eval)
+    captured = []
+    original = engine.commit_checkpoint
+    def capture(model, *args, **kwargs):
+        captured.append({n: p.detach().clone() for n, p in model.author_model.named_parameters() if p.requires_grad})
+        return original(model, *args, **kwargs)
+    monkeypatch.setattr(engine, 'commit_checkpoint', capture)
+    engine.train_author_colab(cfg)
+    engine.author_seed(cfg)
+    model, tokenizer, device = tiny(cfg)
+    functions = example_functions(AUTHOR, LOCK, include_train=True,
+                                  checkpoint_writer=lambda *a, **k: None)
+    assert functions['train'].__code__.co_filename == str(AUTHOR / 'example_train.py')
+    optimizer = torch.optim.AdamW(native_optimizer_groups(model, cfg), lr=cfg['training']['lr'], weight_decay=.01)
+    args = SimpleNamespace(max_steps=3, num_epochs=1, accumulation_steps=3, label_smoothing=.1,
+                           max_grad_norm=None, schedule_name='constant_with_warmup', warmup_steps=2)
+    scheduler = functions['create_scheduler'](optimizer, args)
+    expected = []
+    hook = optimizer.register_step_post_hook(lambda *a, **k: expected.append(
+        {n: p.detach().clone() for n, p in model.author_model.named_parameters() if p.requires_grad}))
+    loader = torch.utils.data.DataLoader(JsonlDataset(cfg['data']['train']), batch_size=4, shuffle=True)
+    functions['train'](model.author_model, optimizer, scheduler, tokenizer, loader, device, args)
+    hook.remove()
+    assert len(expected) == len(captured) == 3
+    for observed, native in zip(captured, expected):
+        assert observed.keys() == native.keys()
+        for name in observed:
+            torch.testing.assert_close(observed[name], native[name], rtol=0, atol=0)
+
+
+def test_long_pair_tokenization_matches_native_functions(tmp_path):
+    from transformers import AutoTokenizer
+    from hmora.upstream_training import AuthorSFTCollator, example_functions
+    cfg = config(tmp_path)
+    tok = AutoTokenizer.from_pretrained(cfg['model']['name'])
+    tok.padding_side = 'left'
+    native = example_functions(AUTHOR, LOCK)
+    rows = [{'source': 'Question ?', 'target': 'yes'},
+            {'source': 'Question ' + 'one ' * 1200 + '?', 'target': 'no ' * 600}]
+    batch = AuthorSFTCollator(tok, AUTHOR, LOCK)(rows)
+    tokens = tok([native['format_source'](r['source']) for r in rows],
+                 [native['format_target'](r['target']) for r in rows], padding=True, truncation=True,
+                 max_length=1024, return_token_type_ids=True, return_tensors='pt', add_special_tokens=False)
+    labels = tokens.input_ids.clone()
+    labels[tokens.token_type_ids == 0] = -100
+    torch.testing.assert_close(batch['input_ids'], tokens.input_ids, rtol=0, atol=0)
+    torch.testing.assert_close(batch['attention_mask'], tokens.attention_mask, rtol=0, atol=0)
+    torch.testing.assert_close(batch['labels'], labels, rtol=0, atol=0)
+    assert batch['input_ids'].shape[1] == 1024 and batch['task_input_ids'].shape[1] == 1024
+
+
+def test_all_seven_benchmark_formatters_match_original_source():
+    import ast
+    from hmora.benchmarks import format_row
+    path = AUTHOR / 'utils/data_process.py'
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and
+             (n.name.startswith('format_') or n.name == 'cat_options')]
+    scope = {'choices': list('ABCDEFGHIJ')}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), scope)
+    four = {'text': ['one', 'two', 'yes', 'no'], 'label': list('ABCD')}
+    fixtures = {
+      'mmlu': {'subject': 'high_school_physics', 'question': 'Question ?', 'choices': four['text'], 'answer': 2},
+      'mmlu_pro': {'category': 'Computer_Science', 'question': 'Question ?', 'options': list('abcdefghij'),
+                   'answer': 'J', 'answer_index': 9},
+      'arc_c': {'question': 'Question ?', 'choices': {'text': four['text'], 'label': list('1234')}, 'answerKey': '3'},
+      'arc_e': {'question': 'Question ?', 'choices': four, 'answerKey': 'A'},
+      'openbookqa': {'question_stem': 'Question ?', 'choices': four, 'answerKey': 'D'},
+      'swag': {'startphrase': 'Question ?', **{f'ending{i}': x for i, x in enumerate(four['text'])}, 'label': 1},
+      'commonsenseqa': {'question': 'Question ?', 'choices': {'text': list('abcde'), 'label': list('ABCDE')}, 'answerKey': 'E'},
+    }
+    for name, row in fixtures.items():
+        native = scope['format_arc' if name in {'arc_c', 'arc_e'} else f'format_{name}'](copy.deepcopy(row))
+        observed = format_row(name, row)
+        assert observed['source'] == native['source'], name
+        assert observed['answer'] == native['target_id'], name

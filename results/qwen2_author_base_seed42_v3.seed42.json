@@ -1,0 +1,71 @@
+{
+  "experiment": "qwen2_author_base_seed42_v3",
+  "artifact_date": "2026-11-16",
+  "notebook": "02_HMoRA_Author_Code_Base_Colab.ipynb",
+  "model": {
+    "name": "Qwen/Qwen2-1.5B",
+    "revision": "8a16abf2848eda07cc5253dec660bf1ce007ad7a"
+  },
+  "upstream_commit": "71b45b63f58a7ca30d1ec834174eeca16587a694",
+  "precision": "fp32",
+  "metric": "Fractions; macro accuracy for MMLU/MMLU-Pro, accuracy otherwise; unweighted mean of seven benchmarks.",
+  "scope": "One seed; reconstructed data; question-level train-test overlap detected; paper accuracy not reproduced.",
+  "runs": {
+    "hmora_base_author": {
+      "seed": 42,
+      "best_step": 3000,
+      "last_step": 5000,
+      "best_validation_mean": 0.6066552815895738,
+      "test_scores": {
+        "mmlu": 0.5363441160024475,
+        "mmlu_pro": 0.23118758359456543,
+        "arc_c": 0.6868600682593856,
+        "arc_e": 0.8434343434343434,
+        "openbookqa": 0.668,
+        "swag": 0.5875,
+        "commonsenseqa": 0.71
+      },
+      "test_mean": 0.6090465873272489,
+      "test_samples": {
+        "mmlu": 2000,
+        "mmlu_pro": 2000,
+        "arc_c": 1172,
+        "arc_e": 2376,
+        "openbookqa": 500,
+        "swag": 2000,
+        "commonsenseqa": 900
+      },
+      "parameters": {
+        "trainable": 97421399,
+        "total": 1641135703,
+        "base_parameters": 1543714304,
+        "trainable_percent_of_base": 6.3108438360366454,
+        "unique_router_count": 196
+      },
+      "examples_seen_total": 60000,
+      "examples_seen_at_best": 36000,
+      "source": {
+        "archive": "qwen2_author_base_seed42_v3-20261116T023012Z-1-002.zip",
+        "member": "qwen2_author_base_seed42_v3/hmora_base_author/seed42/result.json",
+        "sha256": "05895ba9f38de25d45f81f6fa4916aec2f8e53e506f4e2ece055605ec07be340"
+      }
+    }
+  },
+  "data_audit": {
+    "best_original_splits": {
+      "train": 28844,
+      "validation": 3517,
+      "test": 3639
+    },
+    "openbook_related_draws_at_best": 241,
+    "verified_unique_openbook_training_pairs": 236,
+    "test_question_stems_in_training_source_or_target": 17,
+    "test_question_stems_in_retained_training_source": 16,
+    "test_question_and_all_four_choices_in_retained_training_source": 0,
+    "scope": "Normalized question-stem substring matching in OpenBookQA-related pairs only; not full-corpus decontamination.",
+    "openbook_test_correct": 334,
+    "openbook_test_n": 500,
+    "all_seven_prediction_metrics_match": true,
+    "counterfactual_model_inference_performed": false
+  }
+}

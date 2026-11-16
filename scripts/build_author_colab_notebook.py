@@ -11,13 +11,14 @@ old_code = [c.source for c in old.cells if c.cell_type == 'code']
 ns = {}
 exec(next(s for s in old_code if s.startswith('CONFIG =')), ns)
 cfg = copy.deepcopy(ns['CONFIG'])
-cfg.update(experiment_id='qwen2_author_base_seed42_v1', work_dir='/content/hmora_author_base',
+cfg.update(experiment_id='qwen2_author_base_seed42_v3', work_dir='/content/hmora_author_base',
     methods=['hmora_base_author'], seeds=[42], max_runs_per_session=1,
     numeric_mode='author_fp32', precision='fp32', ce_mode='native_full', memory_preflight=True,
     baseline_validation=True, min_gpu_gib=75, allow_tf32=False, attention_implementation='auto',
     upstream={'url': cfg['upstream']['url'], 'commit': cfg['upstream']['commit'],
               'path': '/content/hmora_author_source_71b45b63'},
     variants={'hmora_base_author': {}})
+cfg['figures'] = {'layers': [0, 12, 27], 'show': True}
 cfg['adapter'].update(semantics='official', scaling='rslora', hydra=False, share_qkv=False,
                        share_up_gate=False, single_modules=[], eta_b=1.)
 cfg['training'].update(implementation='author_code_with_paper_schedule', max_grad_norm=None)
@@ -38,7 +39,7 @@ def find(marker):
 md('''
 # 02 — HMoRA gốc bằng code tác giả, một seed, tracking trong cùng lượt train
 
-**Build 2026-11-10-author-native-v1. Chỉ chạy HMoRA w/o lightweight, seed 42.**
+**Build 2026-11-15-author-native-final-v3. Chỉ chạy HMoRA w/o lightweight, seed 42.**
 Notebook này dùng trực tiếp các lớp từ repo [LiaoMengqi/HMoRA](https://github.com/LiaoMengqi/HMoRA)
 tại commit `71b45b63f58a7ca30d1ec834174eeca16587a694`, có SHA256 kiểm tra trước import.
 Không resume checkpoint notebook 01; kết quả nằm trong experiment mới.
@@ -49,6 +50,8 @@ có thu hẹp khoảng cách Table 2 không. Chưa có bằng chứng trước r
 
 Đọc `HUONG_DAN_02_HMoRA_AUTHOR_COLAB.md` trước khi dùng GPU.
 Bạn chỉ upload notebook này; các cell tạo đủ support code, test và clone upstream đã khóa.
+V2 bổ sung đối chiếu nhiều optimizer updates với chính hàm train() không sửa của tác giả;
+prompt/target, scheduler và clipping gọi hàm gốc. Dùng experiment_id v2 để không trộn code với v1.
 ''')
 md('''
 ## 1. Run này giống tác giả ở đâu, còn khác ở đâu?
@@ -61,6 +64,7 @@ md('''
 | CGJS | Gọi trực tiếp divergence_loss của tác giả, clamp từng mẫu |
 | Tokenizer/padding/positions | Left padding, task encoder dùng đuôi bảng vị trí như upstream |
 | Tokenize train | Cặp source/target, tổng 1024; task source riêng 1024; task auxiliary 1000 |
+| Hàm example_train.py | Gọi trực tiếp format_source/format_target/create_scheduler/clip_gradients đã khóa hash |
 | Backward | LM/token loss **không chia accumulation**, task auxiliary backward như upstream |
 | Optimizer | AdamW WD cho mọi trainable, gồm 2 groups như tác giả; mặc định không clip |
 | Thứ tự mẫu train | DataLoader shuffle native dùng RNG chung; khác thứ tự sampler riêng của notebook 01 |
@@ -75,6 +79,9 @@ Public example không có validation/early stopping; notebook thêm phần này 
 Giới hạn step dùng đúng cap 10.000 theo paper; script public có điều kiện `step > max_steps`
 nên có thể chạy 10.001. Mọi khác biệt được ghi trong config/environment.
 Môi trường Torch2.5.1/Transformers4.44.2 để chạy Colab, không phải nguyên môi trường cũ tác giả.
+Không gọi đây là toàn bộ thí nghiệm Table2 giống hệt: sampled indices, subsets và launch config gốc
+chưa được cung cấp. Script public không có validation/early stopping/Colab resume/W&B.
+README Quick Start bật lightweight; chép nguyên lệnh đó sẽ không còn là HMoRA gốc bạn yêu cầu.
 ''')
 md('''
 ## 2. Một cell CONFIG cho toàn bộ run
@@ -119,7 +126,7 @@ Sau khi kiểm tra đủ phiên bản, cell hiện Working directory. FP32 phả
 ''')
 installer = find('import importlib.metadata as metadata')
 installer = installer.replace('print("Notebook build: 2026-11-09-expert-memory-v2")',
-                              'print("Notebook build: 2026-11-10-author-native-v1")')
+                              'print("Notebook build: 2026-11-15-author-native-final-v3")')
 installer = installer.replace('WORK.mkdir(parents=True, exist_ok=True)', '''
 cached_hmora = sys.modules.get('hmora')
 if cached_hmora is not None and Path(cached_hmora.__file__).resolve().parent != (WORK / 'hmora').resolve():
@@ -140,7 +147,7 @@ for s in old_code:
         name = s.split('\n', 1)[0].removeprefix('%%writefile ')
         common.append(name)
         code('%%writefile ' + name + '\n' + (ROOT / name).read_text(encoding='utf-8'))
-for name in ['hmora/upstream_bridge.py', 'hmora/upstream_runtime.py', 'hmora/upstream_evaluate.py', 'hmora/upstream_telemetry.py', 'docs/UPSTREAM_COLAB_LOCK.json']:
+for name in ['hmora/upstream_bridge.py', 'hmora/upstream_training.py', 'hmora/upstream_runtime.py', 'hmora/upstream_evaluate.py', 'hmora/upstream_telemetry.py', 'hmora/upstream_figures.py', 'docs/UPSTREAM_COLAB_LOCK.json']:
     if name.endswith('upstream_telemetry.py'):
         md('''
 ### 4.1 TRACKING — mọi phép đo trong cùng run
@@ -173,6 +180,24 @@ from hmora.upstream_bridge import load_author
 AUTHOR = load_author(AUTHOR_DIR, WORK / 'docs/UPSTREAM_COLAB_LOCK.json')
 print('ACTUAL_AUTHOR_PACKAGE:', AUTHOR.__file__)
 print('ACTUAL_AUTHOR_ADAPTER:', AUTHOR.model.AdapterLinear.__module__)
+from hmora.upstream_training import repository_readiness
+AUTHOR_RELEASE = repository_readiness(AUTHOR_DIR, WORK / 'docs/UPSTREAM_COLAB_LOCK.json')
+assert AUTHOR_RELEASE['commit'] == CONFIG['upstream']['commit']
+print('BUNDLED_SAMPLE:', AUTHOR_RELEASE['sample'])
+print('NOT_ARCHIVED_TABLE2:', AUTHOR_RELEASE['unavailable'])
+''')
+md('''
+### 5.0 Repo có đủ code và data không?
+
+Repo chứa code cốt lõi HMoRA, script train ví dụ, formatter/evaluator và generation demo.
+File `dataset/example_data.parquet` chỉ có **7.192 dòng**, hai cột source/target, khoảng1,27MiB.
+Nó đủ để thử pipeline; không thay thế **10 triệu lượt mẫu FLAN** của paper, không chứa full corpus.
+Không dùng file sample đó cho run chính. Phần8 tải nguồn HF paper dẫn và dựng bank10M.
+Quotas đúng không chứng minh cùng chỉ mục/task/template/split tác giả đã dùng.
+Notebook ghi author_release_audit.json và các manifest để truy vết phần này.
+
+Backbone là Qwen2-1.5B pretrained. Train HMoRA ở đây là fine-tune adapter/router/task encoder
+trên backbone đã có, không khởi tạo ngẫu nhiên và pretrain toàn bộ1.5B weights.
 ''')
 md('''
 ### 5.1 Đọc toàn bộ code model của tác giả ngay trong notebook
@@ -189,7 +214,10 @@ md('''
 
 Test gọi lớp thật, có B khác 0 và alpha học được; so forward/gradient, nhiều optimizer updates,
 scorer public, bật/tắt toàn bộ tracking, baseline RNG, memory preflight không đổi weights,
-và interrupted/resumed run với uninterrupted. Đây là test tiny CPU, chưa chứng minh accuracy/CUDA parity.
+và interrupted/resumed run với uninterrupted. Có test **thực thi chính train() từ example_train.py**
+với3optimizer updates, warmup và dropout; so chính xác từng trainable sau mỗi update.
+Có test tokenizer cặp dài1024 và formatter của đủ7benchmarks so với source gốc.
+Đây là10tests tiny CPU, chưa chứng minh accuracy/CUDA parity.
 ''')
 for name in ['tests/test_pipeline.py', 'tests/test_colab.py', 'tests/test_upstream_colab.py']:
     code('%%writefile ' + name + '\n' + (ROOT / name).read_text(encoding='utf-8'))
@@ -211,6 +239,7 @@ mount = mount.replace('write_json(RUN_ROOT / "notebook_config.json", CONFIG)', '
 assert torch.cuda.get_device_properties(0).total_memory / 2**30 >= CONFIG['min_gpu_gib'], 'Cần A100 80GB cho run này'
 torch.backends.cuda.matmul.allow_tf32 = CONFIG['allow_tf32']
 write_json(RUN_ROOT / "notebook_config.json", CONFIG)''')
+mount += '\nwrite_json(RUN_ROOT / "author_release_audit.json", AUTHOR_RELEASE)'
 code(mount)
 md('''
 ## 8. Khôi phục hoặc dựng chỉ mục FLAN 10M
@@ -357,6 +386,25 @@ validation_seconds = sum(r.get('time/validation_seconds',0) for r in history)
 print({'train_hours':train_seconds/3600,'validation_hours':validation_seconds/3600,
        'train_seconds_per_step':train_seconds/RESULT['step'],
        'excludes':'test, checkpoint I/O, some diagnostics/initial setup; read wall-clock/W&B for total'})
+''')
+md('''
+## 13.1 Biểu đồ sau fine-tuning — đọc logs trên CPU, không train lại
+
+Cell sau tự vẽ và lưu PNG/PDF trong output/figures: loss/validation, gap từng benchmark so paper,
+entropy và utilization prompt/target ở layer0/12/27, expert cosine/CKA, gradient conflict,
+effective rank và reliability. Layer nào không có quan sát thì không bịa số.
+t-SNE dùng task-router probabilities của fixed TRAIN probe ở **best checkpoint được khôi phục**;
+không phải thí nghiệm unseen MMLU57tasks/Figure4. Diagnostic expert similarity lấy snapshot đã lưu,
+có step ghi trên hình; không gọi snapshot cuối training là best. Probe/cadence nhỏ giảm chi phí đo.
+W&B chỉ nhận loss/LR/gradient norm, timing/VRAM, validation/calibration và routing/probe tổng hợp.
+JSONL chi tiết vẫn đầy đủ trên Drive. Có thể vẽ lại bằng CPU sau khi model đã được giải phóng.
+''')
+code('''
+from hmora.upstream_figures import plot_saved_run
+FIGURES = plot_saved_run(RUN_CFG['output'], comparison,
+                         layers=CONFIG['figures']['layers'], show=CONFIG['figures']['show'])
+print('Saved PNG/PDF:', Path(RUN_CFG['output']) / 'figures')
+display(pd.DataFrame(FIGURES))
 ''')
 md('''
 ## 14. Đọc biểu đồ và kết thúc GPU

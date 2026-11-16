@@ -17,14 +17,15 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
-from transformers import get_scheduler
 from .config import write_json
-from .data import seed_everything, training_dataset, OfficialSFTCollator, encode_source, file_sha256, SOURCE_MAP, wrap_prompt
+from .data import seed_everything, training_dataset, encode_source, file_sha256, SOURCE_MAP, wrap_prompt
 from .colab_data import IndexedFLAN, verify_benchmarks
 from .train import precision_context
 from .upstream_bridge import build_author_model as build_model, native_optimizer_groups
 from .losses import causal_lm_loss
 from .upstream_evaluate import evaluate_author_suite as evaluate_suite
+from .upstream_training import AuthorSFTCollator, example_functions
+from types import SimpleNamespace
 from .checkpoint import save_checkpoint, restore_weights, checkpoint_metadata
 
 
@@ -351,13 +352,17 @@ def train_author_colab(cfg, resume=True, prepared=None):
     bs, accum = t['batch_size'], t['accumulation_steps']
     if len(ds) < bs:
         raise ValueError('Dataset smaller than one complete batch')
-    collator = OfficialSFTCollator(tokenizer, cfg['data'].get('train_pair_max_length', 1024),
-                                  cfg['data'].get('task_max_length', 1024))
+    collator = AuthorSFTCollator(tokenizer, model.author_root, model.source_lock,
+                                cfg['data'].get('train_pair_max_length', 1024),
+                                cfg['data'].get('task_max_length', 1024))
     optimizer = torch.optim.AdamW(native_optimizer_groups(model, cfg), lr=t['lr'], weight_decay=t['weight_decay'],
                                   betas=tuple(t.get('adam_betas', [.9, .999])),
                                   eps=t.get('adam_epsilon', 1e-8))
-    scheduler = get_scheduler(t['scheduler'], optimizer, num_warmup_steps=t['warmup_steps'],
-                              num_training_steps=t['max_steps'])
+    native_functions = example_functions(model.author_root, model.source_lock)
+    native_args = SimpleNamespace(schedule_name=t['scheduler'], warmup_steps=t['warmup_steps'],
+                                  max_steps=t['max_steps'], max_grad_norm=t.get('max_grad_norm'),
+                                  polynomial_power=t.get('polynomial_power', 2), num_cycles=t.get('num_cycles', 5))
+    scheduler = native_functions['create_scheduler'](optimizer, native_args)
     state = {'step': 0, 'epoch': 0, 'cursor': 0, 'stale': 0, 'best_score': -1.,
              'best_step': 0, 'finished': False, 'training_seconds': 0., 'examples_seen': 0}
     saved_rng, epoch_rng = None, None
@@ -427,7 +432,7 @@ def train_author_colab(cfg, resume=True, prepared=None):
         torch.cuda.reset_peak_memory_stats(device)
     try:
         if telemetry is not None:
-            telemetry.start(model, tokenizer, ds, cfg, out, run, state['step'], saved_tracking)
+            telemetry.start(model, tokenizer, ds, cfg, out, None, state['step'], saved_tracking)
             if saved_rng:
                 restore_rng(saved_rng)
         if state['step'] == 0 and cfg.get('baseline_validation', True):
@@ -510,8 +515,7 @@ def train_author_colab(cfg, resume=True, prepared=None):
                 telemetry.before_optimizer()
             grads = [p.grad.detach().float() for p in model.parameters() if p.requires_grad and p.grad is not None]
             norm = torch.linalg.vector_norm(torch.stack([torch.linalg.vector_norm(g) for g in grads]))
-            if t.get('max_grad_norm') is not None:
-                torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], t['max_grad_norm'])
+            native_functions['clip_gradients'](model.author_model, native_args)
             lr_used = [g['lr'] for g in optimizer.param_groups]
             optimizer.step()
             scheduler.step()
@@ -572,7 +576,8 @@ def train_author_colab(cfg, resume=True, prepared=None):
                            or k.startswith('tracking/routing_mean/') or k == 'tracking/probe/train_nll'}
                 print(json.dumps(console), flush=True)
                 if run:
-                    run.log(record)
+                    run.log({k: v for k, v in record.items() if not k.startswith('tracking/')
+                             or k.startswith('tracking/routing_mean/') or k == 'tracking/probe/train_nll'})
             if step % 50 == 0 or state['finished']:
                 exposure.flush()
             if improved or step % t['save_every'] == 0 or state['finished']:
@@ -596,6 +601,13 @@ def train_author_colab(cfg, resume=True, prepared=None):
                     'early_stopping_can_reduce': True}), flush=True)
         # The held-out test is read only after validation selection has finished.
         restore_weights(model, resolve_checkpoint(out, 'best', verify=True))
+        if telemetry is not None and telemetry.probe:
+            from .upstream_telemetry import preserved_diagnostics
+            with preserved_diagnostics(model):
+                probabilities = telemetry._task_matrix([r['source'] for r in telemetry.probe])
+            write_json(out / 'tracking/best_checkpoint_probe.json', {
+                'step': state['best_step'], 'scope': 'fixed TRAIN probe at restored best; not unseen MMLU',
+                'rows': telemetry.probe, 'probabilities': {k: p.tolist() for k,p in probabilities.items()}})
         with precision_context(device, cfg['precision']):
             metrics = evaluate_suite(model, tokenizer, cfg['data']['benchmarks'], 'test', out_dir=out / 'test',
                          batch_size=t['eval_batch_size'], max_length=cfg['data']['max_source_length'],

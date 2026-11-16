@@ -46,12 +46,18 @@ assert config['adapter']['semantics'] == 'official' and config['adapter']['scali
 assert not any(config['adapter'][k] for k in ['hydra', 'share_qkv', 'share_up_gate', 'single_modules'])
 assert config['adapter']['eta_b'] == 1
 assert config['experiment_id'] != 'qwen2_paper_v1'
+assert config['experiment_id'] == 'qwen2_author_base_seed42_v3'
+assert 'hmora/upstream_figures.py' in files
+assert any('FIGURES = plot_saved_run' in s for s in source_cells)
 assert config['data']['rows'] == 10_000_000
 assert config['packages']['wandb'] == '0.27.0' and config['packages']['peft'] == '0.13.2'
 assert any('train_author_colab(RUN_CFG' in s for s in source_cells)
 assert not any('train_colab(' in s for s in source_cells)
 assert any('CUDA_VISIBLE_DEVICES' in s for s in source_cells)
 assert 'hmora/upstream_bridge.py' in files and 'hmora/upstream_telemetry.py' in files
+assert 'hmora/upstream_training.py' in files
+assert any('repository_readiness(AUTHOR_DIR' in s for s in source_cells)
+assert "test_updates_match_execution_of_unmodified_example_train" in files['tests/test_upstream_colab.py']
 lock = json.loads(files['docs/UPSTREAM_COLAB_LOCK.json'])
 assert lock['commit'] == config['upstream']['commit']
 if args.export_dir:
