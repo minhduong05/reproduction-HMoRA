@@ -46,6 +46,33 @@ Cả hai đợt chỉ có một seed; paper báo trung bình5lần chạy. Lần
 
 [Tóm tắt audit và nguồn tham khảo](docs/AUTHOR_RUN_RESULTS.md). Raw ZIP, weights/checkpoints, cache và logs chi tiết không được đóng gói trong repository.
 
+### Số đo phân tích trong cùng lượt fine-tuning
+
+Đã đo routing/entropy/utilization, gradient LM–aux, expert cosine/CKA/cancellation, phổ singular values/effective rank, fixed train probe, task-input sensitivity, one-router interventions, update norms và calibration. Phạm vi:32routers tại8layers,12adapters tại layers0/12/27,12tensors đại diện cho gradient,32mẫu fixed TRAIN probe. Không train thêm để lấy các số sau.
+
+| Số đo | Ban đầu | Best step3000 | Last step5000 |
+|---|---:|---:|---:|
+| Fixed train-probe NLL | 2,972 (step0) | 2,197 | 2,188 |
+| Token-router entropy trước top-k, nats | 2,021 (step1) | 1,063 | 0,987 |
+| Task-router entropy trước top-k, nats | 1,929 (step1) | 0,776 | 0,741 |
+| Gate effective experts từ marginal entropy | 5,972 (step1) | 5,621 | 6,499 |
+| Fixed-probe mixture AMI, mean qua16task routers | 0,0129 (step0) | 0,0864 | 0,0856 |
+
+Routing là mean không trọng số qua các router được quan sát trên scheduled training batch; không phải cùng input giữa các steps hoặc thống kê toàn run. Probe NLL/AMI là fixed TRAIN probe, không phải held-out benchmark/unseen-task performance. Effective experts dùng exp(marginal entropy), **không phải số experts kích hoạt trên mỗi token**; top-k vẫn bằng2.
+
+- **Gradient:** median weighted-aux/LM norm ratio trên tensor subset của task router ≈3,43; token router≈0,83; task encoder≈1,26. Có gradient cosine âm tại một số snapshots; chưa chứng minh auxiliary gây giảm accuracy.
+- **Layers:** tại step3000, clean gate_proj expert off-diagonal CKA trung bình layers0/12/27≈0,164/0,169/0,762. Effective rank gate_proj tại **last5000**≈6,96/6,51/3,66 trên rank8; **không có rank snapshot tại best3000**.
+- **Input sensitivity tại best:** thêm neutral prefix đổi top2pair≈5,27%; bỏ dòng đầu≈21,09%, mean qua16task routers. Chỉ đo task encoder; bỏ dòng có thể đổi nội dung bài.
+- **Calibration OpenBookQA test:** option NLL0,8503; Brier0,4525; ECE0,0709; mean confidence71,03% so accuracy66,8%. Không fit calibration trên test.
+- **Ablations thực chạy:** chỉ drop_second/drop_second_renorm/uniform_selected tại hai token routers layer12,8mẫu, steps2000/4000; chưa có token_only/task_only hybrid-branch ablation. Không suy rộng thành bằng chứng toàn model.
+- **Tài nguyên:**5,813giây/optimizer step; peak allocated55,52GiB, reserved quan sát61,67GiB. Train+validation≈8,76giờ, chưa gồm setup/test/checkpoint I/O; instrumentation trong step đã nằm trong training time.
+
+[Diagnostics JSON](results/qwen2_author_base_seed42_v3.diagnostics.json) · [Định nghĩa, coverage và số đo theo layer](docs/AUTHOR_TRAINING_DIAGNOSTICS.md) · [Suy luận OpenBookQA và lịch sử upstream](docs/OPENBOOKQA_EVIDENCE_AND_REASONING.md).
+
+![Training và validation của run02](results/figures/author_seed42/01_training_validation.png)
+
+![Gradient LM–aux trên các nhóm tensor đại diện](results/figures/author_seed42/06_gradient_conflict.png)
+
 ## Cấu hình lần 1
 
 | Thành phần | Cấu hình đã chạy |

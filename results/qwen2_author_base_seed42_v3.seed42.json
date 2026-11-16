@@ -67,5 +67,8 @@
     "openbook_test_n": 500,
     "all_seven_prediction_metrics_match": true,
     "counterfactual_model_inference_performed": false
-  }
+  },
+  "measurement_results": "qwen2_author_base_seed42_v3.diagnostics.json",
+  "measurement_documentation": "../docs/AUTHOR_TRAINING_DIAGNOSTICS.md",
+  "openbook_reasoning_documentation": "../docs/OPENBOOKQA_EVIDENCE_AND_REASONING.md"
 }

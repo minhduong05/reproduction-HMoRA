@@ -2,6 +2,8 @@
 
 Run `qwen2_author_base_seed42_v3` hoàn tất16/11/2026. [Kết quả machine-readable](../results/qwen2_author_base_seed42_v3.seed42.json) lấy trực tiếp từ result.json trong artifacts, có SHA256 của member nguồn. Chỉ công bố summary, code và hướng dẫn; không kèm ZIP, weights, cache hoặc training text.
 
+Các phép đo bổ sung trong training được công bố tại [diagnostics JSON](../results/qwen2_author_base_seed42_v3.diagnostics.json), [định nghĩa/coverage và bảng số đo](AUTHOR_TRAINING_DIAGNOSTICS.md). Xem [suy luận OpenBookQA, commit/PR và lời giải thích upstream](OPENBOOKQA_EVIDENCE_AND_REASONING.md) để phân biệt evidence, interpretation và những phép kiểm tra chưa thực hiện.
+
 ## Kết quả
 
 Best step3000, dừng5000, seed42, Qwen2-1.5B, A10080GB, FP32. Mean test **60,904659%**, paper64,16%; tăng1,725680điểm so HMoRA gốc notebook01. OpenBookQA334/500=66,8%, paper83,23%. Chưa tái lập accuracy paper.

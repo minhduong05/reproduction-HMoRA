@@ -1,0 +1,22 @@
+[
+  {
+    "file": "results/figures/author_seed42/01_training_validation.png",
+    "source_member": "qwen2_author_base_seed42_v3/hmora_base_author/seed42/figures/01_training_validation.png",
+    "sha256": "717d8ca9238a0ad1f8da016be6889f9e36a8fa4378ca952d359f7e21344c978a"
+  },
+  {
+    "file": "results/figures/author_seed42/06_gradient_conflict.png",
+    "source_member": "qwen2_author_base_seed42_v3/hmora_base_author/seed42/figures/06_gradient_conflict.png",
+    "sha256": "d9ba166b2137096eff5e724da6deff585aaa251edffe2c80562a4e7a123e189f"
+  },
+  {
+    "file": "results/figures/author_seed42/07_calibration_rank.png",
+    "source_member": "qwen2_author_base_seed42_v3/hmora_base_author/seed42/figures/07_calibration_rank.png",
+    "sha256": "8fef5743573aa59ba310fe269cba1c2f1a8dbaa1191102310e7d8dd1387b9800"
+  },
+  {
+    "file": "results/figures/author_seed42/04_utilization_gate_all.png",
+    "source_member": "qwen2_author_base_seed42_v3/hmora_base_author/seed42/figures/04_utilization_gate_all.png",
+    "sha256": "12e2f3cea2b37a8620f5ede5120b82923afeb3e6b15903adda8035e6f026bd0b"
+  }
+]
